@@ -1,0 +1,62 @@
+// Назначение: общие структуры утилиты импорта и запись отчёта (ДН-05).
+// Автор: студент, 30.11.2026.
+
+#pragma once
+
+#include "config.h"
+#include "db.h"
+
+#include <functional>
+#include <string>
+#include <vector>
+
+struct RejectRow
+{
+    std::string file;
+    int row = 0;
+    std::string column;
+    std::string reason;
+    std::string raw;
+};
+
+struct FixNote
+{
+    int row = 0;
+    std::string column;
+    std::string note;
+};
+
+struct ImportStats
+{
+    int total = 0;
+    int accepted = 0;
+    int fixed = 0;
+    int rejected = 0;
+};
+
+struct ImportContext
+{
+    Db& db;
+    const Config& config;
+    std::string file_name;
+    ImportStats stats;
+    std::vector<RejectRow> rejects;
+    std::vector<FixNote> fixes;
+    std::vector<std::string> notes;
+    std::function<void(int, int)> progress;
+
+    ImportContext(Db& database, const Config& cfg) : db(database), config(cfg) {}
+
+    void accept(bool changed);
+    void reject(int row, const std::string& column, const std::string& reason, const std::string& raw);
+    void fix(int row, const std::string& column, const std::string& note);
+};
+
+std::string cell(const std::vector<std::string>& row, size_t index);
+std::string join_row(const std::vector<std::string>& row);
+std::string column_letter(size_t index);
+bool write_import_report(const ImportContext& context, const std::string& kind, const std::string& started_at,
+                         const std::string& finished_at, const std::string& report_path,
+                         const std::string& rejects_path);
+bool ensure_lookup_id(Db& db, const std::string& table, const std::string& id_column, const std::string& name_column,
+                      const std::string& name, int& id, std::string& error);

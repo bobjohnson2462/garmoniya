@@ -54,6 +54,11 @@ std::string xml_unescape(const std::string& text)
             result += '"';
             i += 6;
         }
+        else if (text.compare(i, 6, "&apos;") == 0)
+        {
+            result += '\'';
+            i += 6;
+        }
         else if (text.compare(i, 2, "&#") == 0)
         {
             size_t end = text.find(';', i);

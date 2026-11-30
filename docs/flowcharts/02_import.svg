@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="1020" viewBox="0 0 860 1020">
+  <style>
+    .b { fill: #FFFFFF; stroke: #1A1A1A; stroke-width: 1.6; }
+    .t { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 13px; fill: #1A1A1A; text-anchor: middle; }
+    .l { font-family: "DejaVu Sans", Arial, sans-serif; font-size: 12px; fill: #1A1A1A; text-anchor: middle; }
+    .e { stroke: #1A1A1A; stroke-width: 1.4; fill: none; marker-end: url(#a); }
+    .n { stroke: #1A1A1A; stroke-width: 1.4; fill: none; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M0,0 L10,5 L0,10 z" fill="#1A1A1A"/>
+    </marker>
+  </defs>
+
+  <rect class="b" x="330" y="20" width="160" height="40" rx="20"/>
+  <text class="t" x="410" y="45">Начало</text>
+
+  <rect class="b" x="280" y="100" width="260" height="56"/>
+  <text class="t" x="410" y="124"><tspan x="410" dy="0">Ввод типа данных</tspan><tspan x="410" dy="18">и пути к файлу</tspan></text>
+
+  <polygon class="b" points="410,180 560,230 410,280 260,230"/>
+  <text class="t" x="410" y="222"><tspan x="410" dy="0">Файл существует</tspan><tspan x="410" dy="16">и читается?</tspan></text>
+
+  <rect class="b" x="610" y="200" width="200" height="60"/>
+  <text class="t" x="710" y="226"><tspan x="710" dy="0">Сообщение</tspan><tspan x="710" dy="18">об ошибке</tspan></text>
+
+  <rect class="b" x="280" y="320" width="260" height="56"/>
+  <text class="t" x="410" y="352">Открыть книгу, прочитать строки</text>
+
+  <rect class="b" x="280" y="410" width="260" height="56"/>
+  <text class="t" x="410" y="434"><tspan x="410" dy="0">Очистить и проверить</tspan><tspan x="410" dy="18">строку</tspan></text>
+
+  <polygon class="b" points="410,480 545,530 410,580 275,530"/>
+  <text class="t" x="410" y="535">Строка корректна?</text>
+
+  <rect class="b" x="585" y="500" width="220" height="60"/>
+  <text class="t" x="695" y="526"><tspan x="695" dy="0">Записать в отчёт</tspan><tspan x="695" dy="18">и CSV отклонённых</tspan></text>
+
+  <polygon class="b" points="410,650 530,700 410,750 290,700"/>
+  <text class="t" x="410" y="705">Есть ещё строки?</text>
+
+  <rect class="b" x="280" y="800" width="260" height="56"/>
+  <text class="t" x="410" y="832">Сохранить итог в import_run</text>
+
+  <rect class="b" x="280" y="890" width="260" height="56"/>
+  <text class="t" x="410" y="922">Сформировать отчёт</text>
+
+  <rect class="b" x="330" y="970" width="160" height="40" rx="20"/>
+  <text class="t" x="410" y="995">Конец</text>
+
+  <line class="e" x1="410" y1="156" x2="410" y2="178"/>
+  <line class="e" x1="410" y1="280" x2="410" y2="318"/>
+  <line class="e" x1="410" y1="376" x2="410" y2="408"/>
+  <line class="e" x1="410" y1="466" x2="410" y2="478"/>
+  <line class="e" x1="410" y1="580" x2="410" y2="648"/>
+  <line class="e" x1="410" y1="750" x2="410" y2="798"/>
+  <line class="e" x1="410" y1="856" x2="410" y2="888"/>
+  <line class="e" x1="410" y1="946" x2="410" y2="968"/>
+  <text class="l" x="424" y="300">Да</text>
+  <text class="l" x="562" y="222">Нет</text>
+  <text class="l" x="556" y="522">Нет</text>
+  <text class="l" x="424" y="640">Нет</text>
+  <text class="l" x="300" y="690">Да</text>
+
+  <line class="e" x1="560" y1="230" x2="608" y2="230"/>
+  <path class="e" d="M810,230 L810,128 L542,128"/>
+  <line class="e" x1="545" y1="530" x2="583" y2="530"/>
+  <path class="n" d="M695,560 L695,610 L410,610"/>
+  <path class="e" d="M290,700 L180,700 L180,438 L278,438"/>
+</svg>

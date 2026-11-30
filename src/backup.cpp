@@ -213,6 +213,7 @@ bool cleanup_backups(const Config& config, int keep, std::string& error)
     std::vector<BackupInfo> backups = list_backups(config);
     for (size_t index = static_cast<size_t>(keep); index < backups.size(); ++index)
     {
+        clear_readonly_recursive(backups[index].path);
         if (!platform_delete_tree(backups[index].path))
         {
             error = "Не удалось удалить устаревшую копию " + backups[index].name;

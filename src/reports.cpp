@@ -37,6 +37,9 @@ std::string xml_escape(const std::string& text)
         case '&':
             result += "&amp;";
             break;
+        case '<':
+            result += "&lt;";
+            break;
         case '>':
             result += "&gt;";
             break;

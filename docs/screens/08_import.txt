@@ -1,0 +1,10 @@
+Магазин музыкальных инструментов — Импорт данных
+===============================================================================
+  Каталог импорта: import
+  1. C:\Users\79992\Documents\Qoder\2026-11-30\a90b2e1a\Garmoniya\import\Device_log_import.xlsx
+  2. C:\Users\79992\Documents\Qoder\2026-11-30\a90b2e1a\Garmoniya\import\Items_import.xlsx
+  3. C:\Users\79992\Documents\Qoder\2026-11-30\a90b2e1a\Garmoniya\import\Orders_import.xlsx
+  4. C:\Users\79992\Documents\Qoder\2026-11-30\a90b2e1a\Garmoniya\import\Pickup_points_import.xlsx
+  5. C:\Users\79992\Documents\Qoder\2026-11-30\a90b2e1a\Garmoniya\import\Users_import.xlsx
+  6 — ввести путь вручную
+  0 — назад

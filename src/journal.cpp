@@ -48,7 +48,7 @@ bool journal_load(Db& db, const JournalFilter& filter, int limit, std::vector<Jo
     }
     if (!filter.date_to.empty())
     {
-        sql += " AND l.created_at <= ?";
+        sql += " AND l.created_at < DATEADD(DAY, 1, CAST(? AS DATE))";
         params.push_back(filter.date_to);
     }
     sql += " ORDER BY l.id_log DESC OFFSET 0 ROWS FETCH NEXT " + std::to_string(limit) + " ROWS ONLY";

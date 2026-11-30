@@ -76,7 +76,7 @@ bool resize_image(const std::string& source, const std::string& target, std::str
                 double scale_y = static_cast<double>(kTargetHeight) / height;
                 double scale = scale_x < scale_y ? scale_x : scale_y;
                 int draw_width = static_cast<int>(width * scale + 0.5);
-                int draw_height = kTargetHeight;
+                int draw_height = static_cast<int>(height * scale + 0.5);
                 if (draw_width < 1)
                 {
                     draw_width = 1;

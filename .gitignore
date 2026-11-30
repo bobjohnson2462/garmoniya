@@ -1,0 +1,32 @@
+# Артефакты сборки и инструментов
+build/
+temp/
+*.o
+*.obj
+*.exe
+*.pdb
+*.ilk
+*.gcda
+*.gcno
+*.gcov
+gmon.out
+*.out
+
+# Рабочие каталоги и результаты выполнения
+logs/
+backup/
+export/
+import/*.xlsx
+import/*.csv
+images/*.png
+images/*.jpg
+images/*.jpeg
+!images/.gitkeep
+
+# Прочее
+*.log
+*.tmp
+*.bak
+Thumbs.db
+desktop.ini
+.vs/

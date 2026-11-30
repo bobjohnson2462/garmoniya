@@ -211,7 +211,6 @@ void catalog_screen(Db& db, const User& user)
         if (command == "1")
         {
             filter.search = read_text("  Поиск (пусто — сбросить): ");
-            filter.sort_mode = 0;
             page = 0;
         }
         else if (command == "2")

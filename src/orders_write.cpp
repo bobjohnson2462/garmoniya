@@ -106,7 +106,7 @@ bool order_update(Db& db, const Order& original, const Order& updated, int user_
         error = "Номер заказа " + edited.number + " уже используется.";
         return false;
     }
-    if (!order_check_stock(db, edited, nullptr, error))
+    if (!order_check_stock(db, edited, &original, error))
     {
         return false;
     }

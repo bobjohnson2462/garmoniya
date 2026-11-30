@@ -14,6 +14,7 @@ int find_root(std::vector<int>& parent, int index)
 {
     while (parent[index] != index)
     {
+        parent[index] = parent[parent[index]];
         index = parent[index];
     }
     return index;

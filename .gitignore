@@ -16,8 +16,7 @@ gmon.out
 logs/
 backup/
 export/
-import/*.xlsx
-import/*.csv
+import/
 images/*.png
 images/*.jpg
 images/*.jpeg

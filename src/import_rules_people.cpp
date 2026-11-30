@@ -246,7 +246,7 @@ std::string clean_gender(const std::string& text)
     {
         return "ж";
     }
-    return t;
+    return std::string();
 }
 
 std::string clean_phone(const std::string& text)

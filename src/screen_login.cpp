@@ -1,10 +1,13 @@
-// Назначение: окно входа и выбор роли гостя.
+// Назначение: экран входа.
 // Автор: студент, 30.11.2026.
 
-#include "screens.h"
+#include "app.h"
 
-#include "auth.h"
-#include "ui.h"
+#include <windows.h>
+#include <iostream>
+
+
+
 
 #include <iostream>
 

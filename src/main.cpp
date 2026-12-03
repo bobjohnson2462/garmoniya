@@ -1,18 +1,13 @@
-// Назначение: точка входа, подключение к БД, главное меню по ролям.
+// Назначение: точка входа и главное меню.
 // Автор: студент, 30.11.2026.
 
-#include "applog.h"
-#include "backup_scheduler.h"
-#include "config.h"
-#include "db.h"
-#include "db_init.h"
-#include "history.h"
-#include "journal.h"
-#include "platform.h"
-#include "screens.h"
-#include "system_checks.h"
-#include "text.h"
-#include "ui.h"
+#include "app.h"
+
+#include <windows.h>
+#include <iostream>
+#include <optional>
+
+
 
 #include <windows.h>
 

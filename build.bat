@@ -38,10 +38,8 @@ if not defined GCC if exist "C:\msys64\mingw64\bin\gcc.exe" set "GCC=C:\msys64\m
 if not defined GCC goto nocompiler
 
 echo Сборка системного модуля (C)...
-for %%f in (sys_win sys_print sys_files sys_process) do (
-    "%GCC%" -c -O2 -Wall -DUNICODE -D_UNICODE -DNOMINMAX src_sys\%%f.c -o build\%%f.o
-    if errorlevel 1 goto fail
-)
+"%GCC%" -c -O2 -Wall -Wextra -DUNICODE -D_UNICODE -DNOMINMAX src_sys\sys.c -o build\sys.o
+if errorlevel 1 goto fail
 
 set "WINDRES="
 where windres >nul 2>nul && set "WINDRES=windres"
@@ -55,7 +53,7 @@ if defined WINDRES (
 echo Сборка MinGW g++ (статическая, без DLL)...
 "%GPP%" -std=c++17 -O2 -Wall -Wextra -DUNICODE -D_UNICODE -DNOMINMAX ^
     -static -static-libgcc -static-libstdc++ -Isrc -Isrc_sys ^
-    src\*.cpp build\sys_win.o build\sys_print.o build\sys_files.o build\sys_process.o build\app_res.o -o build\garmoniya.exe ^
+    src\*.cpp build\sys.o build\app_res.o -o build\garmoniya.exe ^
     -lodbc32 -lbcrypt -lgdi32 -lwinspool -lwinmm -lpsapi -ladvapi32 -lshell32 -lgdiplus -lole32
 if errorlevel 1 goto fail
 echo.

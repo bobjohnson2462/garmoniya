@@ -1,17 +1,20 @@
 // Назначение: консольный интерфейс: цвета, заголовки, ввод и сообщения.
 // Автор: студент, 30.11.2026.
 
-#include "ui.h"
-
-#include "text.h"
+#include "app.h"
 
 #include <windows.h>
-
 #include <conio.h>
 #include <io.h>
 
 #include <cstdlib>
 #include <iostream>
+
+
+
+
+
+
 
 namespace
 {

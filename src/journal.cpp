@@ -1,7 +1,12 @@
 // Назначение: журнал действий пользователей.
 // Автор: студент, 30.11.2026.
 
-#include "journal.h"
+#include "app.h"
+
+#include <windows.h>
+#include <string>
+
+
 
 #include <string>
 

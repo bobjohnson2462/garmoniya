@@ -1,9 +1,9 @@
 // Назначение: генератор тестовых данных и замеры алгоритма поиска дублей (АЛ-04, АЛ-05).
 // Автор: студент, 30.11.2026.
 
-#include "duplicates.h"
-
 #include <windows.h>
+
+#include "app.h"
 
 #include <chrono>
 #include <cstdio>

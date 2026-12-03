@@ -1,13 +1,18 @@
-// Назначение: запуск утилиты импорта, показ хода выполнения, отмена (СМ-18).
+// Назначение: экран загрузки данных заказчика.
 // Автор: студент, 30.11.2026.
 
-#include "screens.h"
+#include "app.h"
 
-#include "applog.h"
-#include "dates.h"
-#include "journal.h"
-#include "text.h"
-#include "ui.h"
+#include <windows.h>
+#include <conio.h>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <string>
+#include <vector>
+
+
+
 
 #include <windows.h>
 #include <conio.h>

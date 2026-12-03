@@ -13,16 +13,14 @@ if not defined GPP goto nocompiler
 set "CFLAGS=-std=c++17 -O0 -g --coverage -Wall -Wextra -DUNICODE -D_UNICODE -DNOMINMAX"
 
 echo Building business logic modules...
-for %%f in (money dates text security duplicates import_rules import_rules_people import_rules_orders import_rules_device) do (
+for %%f in (util duplicates import_rules) do (
     "%GPP%" %CFLAGS% -Isrc -c src\%%f.cpp -o build\cov\%%f.o
     if errorlevel 1 goto fail
 )
 
 echo Building tests...
-for %%f in (test_main test_money test_dates test_text test_security test_duplicates test_import_rules) do (
-    "%GPP%" %CFLAGS% -Isrc -Itests -c tests\%%f.cpp -o build\cov\%%f.o
-    if errorlevel 1 goto fail
-)
+"%GPP%" %CFLAGS% -Isrc -c tests\tests.cpp -o build\cov\tests.o
+if errorlevel 1 goto fail
 
 "%GPP%" --coverage -static -static-libgcc -static-libstdc++ build\cov\*.o -o build\tests.exe -lbcrypt
 if errorlevel 1 goto fail

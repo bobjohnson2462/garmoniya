@@ -13,9 +13,7 @@ echo Сборка garmoniya_import.exe...
 "%GPP%" -std=c++17 -O2 -Wall -Wextra -DUNICODE -D_UNICODE -DNOMINMAX ^
     -Isrc -Isrc_import ^
     -static -static-libgcc -static-libstdc++ ^
-    src_import\*.cpp src\db.cpp src\text.cpp src\config.cpp src\money.cpp src\dates.cpp ^
-    src\security.cpp src\import_rules.cpp src\import_rules_people.cpp ^
-    src\import_rules_orders.cpp src\import_rules_device.cpp ^
+    src_import\*.cpp src\db.cpp src\util.cpp src\config.cpp src\import_rules.cpp ^
     -o build\garmoniya_import.exe -lodbc32 -lbcrypt -lshell32
 if errorlevel 1 goto fail
 echo Сборка успешна: build\garmoniya_import.exe

@@ -1,9 +1,15 @@
-// Назначение: чтение и запись config.ini, сборка строки подключения.
+// Назначение: чтение config.ini и журнал приложения.
 // Автор: студент, 30.11.2026.
 
-#include "config.h"
+#include "app.h"
 
-#include "text.h"
+#include <windows.h>
+#include <cstdlib>
+#include <ctime>
+#include <fstream>
+
+
+
 
 #include <windows.h>
 
@@ -236,3 +242,7 @@ std::string Config::path(const std::string& relative) const
     }
     return base_dir + "\\" + relative;
 }
+
+
+
+

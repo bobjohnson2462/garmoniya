@@ -1,10 +1,12 @@
 // Назначение: вход в систему с блокировкой после неудачных попыток.
 // Автор: студент, 30.11.2026.
 
-#include "auth.h"
+#include "app.h"
 
-#include "journal.h"
-#include "security.h"
+#include <windows.h>
+
+
+
 
 namespace
 {

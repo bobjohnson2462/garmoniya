@@ -1,6 +1,6 @@
 # Назначение: сводка покрытия по файлам бизнес-логики из отчёта gcov (ИС-02).
 $invariant = [System.Globalization.CultureInfo]::InvariantCulture
-$targets = @('money', 'dates', 'text', 'security', 'duplicates', 'import_rules', 'import_rules_people', 'import_rules_orders', 'import_rules_device')
+$targets = @('util', 'duplicates', 'import_rules')
 $lines = Get-Content -Path 'build\coverage.txt'
 $current = ''
 $sum = 0.0

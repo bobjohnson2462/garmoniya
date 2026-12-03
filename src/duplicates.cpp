@@ -1,9 +1,14 @@
-// Назначение: поиск дублей клиентов (телефон, email, ФИО + дата рождения; транзитивно).
+// Назначение: поиск дублей клиентов.
 // Автор: студент, 30.11.2026.
 
-#include "duplicates.h"
+#include "app.h"
 
-#include "import_rules.h"
+#include <windows.h>
+#include <algorithm>
+#include <map>
+
+
+
 
 #include <algorithm>
 #include <map>

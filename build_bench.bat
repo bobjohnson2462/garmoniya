@@ -10,11 +10,7 @@ if not defined GPP if exist "C:\msys64\mingw64\bin\g++.exe" set "GPP=C:\msys64\m
 if not defined GPP goto nocompiler
 
 echo Сборка bench_duplicates.exe...
-"%GPP%" -std=c++17 -O2 -Wall -Wextra -DUNICODE -D_UNICODE -DNOMINMAX ^
-    -Isrc -static -static-libgcc -static-libstdc++ ^
-    tools\bench_duplicates.cpp src\duplicates.cpp src\import_rules.cpp src\import_rules_people.cpp ^
-    src\import_rules_orders.cpp src\import_rules_device.cpp src\text.cpp ^
-    -o build\bench_duplicates.exe
+"%GPP%" -std=c++17 -O2 -Wall -Wextra -DUNICODE -D_UNICODE -DNOMINMAX -Isrc -static -static-libgcc -static-libstdc++ tools\bench_duplicates.cpp src\duplicates.cpp src\import_rules.cpp src\util.cpp -o build\bench_duplicates.exe -lbcrypt
 if errorlevel 1 goto fail
 echo Сборка успешна: build\bench_duplicates.exe
 exit /b 0

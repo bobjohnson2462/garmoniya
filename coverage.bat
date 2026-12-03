@@ -13,7 +13,7 @@ if not defined GCOV goto nogcov
 
 echo.
 echo Line coverage by file:
-"%GCOV%" -o build\cov src\money.cpp src\dates.cpp src\text.cpp src\security.cpp src\duplicates.cpp src\import_rules.cpp src\import_rules_people.cpp src\import_rules_orders.cpp src\import_rules_device.cpp > build\coverage.txt
+"%GCOV%" -o build\cov src\util.cpp src\duplicates.cpp src\import_rules.cpp > build\coverage.txt
 type build\coverage.txt
 
 echo.

@@ -1,6 +1,3 @@
-// Назначение: обёртка ODBC, создание базы и демо-данные.
-// Автор: студент, 30.11.2026.
-
 #include "app.h"
 
 #include <windows.h>
@@ -11,7 +8,6 @@
 #include <sstream>
 #include <string>
 #include <vector>
-
 
 namespace
 {
@@ -62,7 +58,7 @@ std::string fetch_column(SQLHSTMT stmt, SQLUSMALLINT column)
     }
     return to_utf8(value);
 }
-} // namespace
+}
 
 Db::Db() = default;
 
@@ -245,9 +241,6 @@ bool Db::run(const std::string& sql, const Params* params, Rows* rows, std::stri
         }
     }
 
-    // SQL Server отдаёт длительные команды (например, BACKUP DATABASE) несколькими
-    // наборами результатов с сообщениями о ходе. Пока они не прочитаны, команда
-    // не завершена; закрытие запроса прерывает её. Дочитываем до SQL_NO_DATA.
     for (;;)
     {
         SQLRETURN more = SQLMoreResults(stmt);
@@ -325,7 +318,6 @@ bool Db::set_autocommit(bool enabled, std::string& error)
     }
     return true;
 }
-
 
 namespace
 {
@@ -462,7 +454,7 @@ std::string find_extra_schema(const Config& config)
     }
     return std::string();
 }
-} // namespace
+}
 
 bool schema_present(Db& db)
 {
@@ -559,7 +551,6 @@ bool init_database(const Config& config, std::string& message)
     message += "Готово.";
     return true;
 }
-
 
 namespace
 {
@@ -757,7 +748,7 @@ bool seed_one_order(Db& db, const DemoOrder& source, std::string& error)
     }
     return db.commit(error);
 }
-} // namespace
+}
 
 bool seed_demo_users(Db& db, std::string& error)
 {

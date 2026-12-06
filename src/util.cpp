@@ -1,6 +1,3 @@
-// Назначение: строки, даты, деньги и пароли.
-// Автор: студент, 30.11.2026.
-
 #include "app.h"
 
 #include <windows.h>
@@ -10,7 +7,6 @@
 #include <ctime>
 #include <string>
 #include <vector>
-
 
 std::wstring to_wide(const std::string& utf8)
 {
@@ -126,7 +122,6 @@ std::string normalize_email(const std::string& text)
     return lower_ascii(trim(text));
 }
 
-
 namespace
 {
 bool is_leap_year(int year)
@@ -169,7 +164,7 @@ std::string from_parts(int year, int month, int day)
     std::snprintf(buffer, sizeof(buffer), "%04d-%02d-%02d", year, month, day);
     return buffer;
 }
-} // namespace
+}
 
 bool parse_date_ddmmyyyy(const std::string& text, std::string& iso_date)
 {
@@ -265,7 +260,6 @@ std::string timestamp_for_file()
     std::strftime(buffer, sizeof(buffer), "%Y-%m-%d_%H-%M-%S", &local);
     return buffer;
 }
-
 
 namespace
 {
@@ -390,7 +384,7 @@ std::string format_scaled(long long value, int scale, bool with_grouping)
     }
     return result;
 }
-} // namespace
+}
 
 long long parse_money(const std::string& text, bool& ok)
 {
@@ -483,7 +477,6 @@ int percent_from_sql(const std::string& text)
     return static_cast<int>(value);
 }
 
-
 namespace
 {
 const int kSaltSize = 16;
@@ -543,7 +536,7 @@ bool hex_decode(const std::string& text, unsigned char* output, size_t output_le
     }
     return true;
 }
-} // namespace
+}
 
 std::string hex_encode(const unsigned char* data, size_t length)
 {

@@ -1,6 +1,3 @@
-// Назначение: отчёты, выгрузка и резервное копирование.
-// Автор: студент, 30.11.2026.
-
 #include "app.h"
 
 #include <windows.h>
@@ -10,7 +7,6 @@
 #include <fstream>
 #include <mutex>
 #include <vector>
-
 
 namespace
 {
@@ -117,7 +113,7 @@ bool write_xml(const std::string& path, const ReportData& report, std::string& e
     file << "</report>\n";
     return file.good();
 }
-} // namespace
+}
 
 bool build_stock_report(Db& db, ReportData& report, std::string& error)
 {
@@ -209,7 +205,6 @@ bool export_report(const Config& config, const ReportData& report, const std::st
     return true;
 }
 
-
 namespace
 {
 std::mutex g_backup_mutex;
@@ -261,8 +256,6 @@ bool run_icacls(const std::string& directory, const std::string& account)
     return code == 0;
 }
 
-// Служба SQL Server работает под отдельной учётной записью и должна иметь право
-// записи в каталог резервных копий (иначе BACKUP DATABASE завершается с ошибкой 5).
 void grant_service_rights(Db& db, const std::string& directory)
 {
     std::vector<std::string> accounts;
@@ -289,7 +282,7 @@ void grant_service_rights(Db& db, const std::string& directory)
         }
     }
 }
-} // namespace
+}
 
 bool create_backup(Db& db, const Config& config, BackupInfo& info, std::string& error)
 {
@@ -320,8 +313,7 @@ bool create_backup(Db& db, const Config& config, BackupInfo& info, std::string& 
                       "' WITH INIT, FORMAT, NAME = N'Резервная копия Гармония'";
     if (!db.exec(sql, error))
     {
-        // Первый запуск на новом рабочем месте: у службы SQL Server может не быть прав
-        // на каталог приложения. Пробуем выдать права и повторить один раз.
+
         grant_service_rights(db, info.path);
         std::string retry_error;
         if (!db.exec(sql, retry_error))
@@ -418,7 +410,6 @@ bool cleanup_backups(const Config& config, int keep, std::string& error)
     }
     return true;
 }
-
 
 BackupScheduler::BackupScheduler(const Config& config)
     : config_(config), stop_requested_(false), running_(false)

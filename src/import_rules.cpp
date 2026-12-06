@@ -1,13 +1,9 @@
-// Назначение: правила очистки данных заказчика.
-// Автор: студент, 30.11.2026.
-
 #include "app.h"
 
 #include <windows.h>
 #include <cctype>
 #include <cmath>
 #include <cstdlib>
-
 
 namespace
 {
@@ -26,7 +22,7 @@ bool all_digits(const std::string& text)
     }
     return true;
 }
-} // namespace
+}
 
 std::string collapse_spaces(const std::string& text)
 {
@@ -167,7 +163,7 @@ bool parse_rub(const std::string& text, long long& cents)
             cleaned += ch;
             continue;
         }
-        // Точка из «руб.» в конце значения не должна попадать в число.
+
         if (ch == '.' && index + 1 < text.size() && text[index + 1] >= '0' && text[index + 1] <= '9')
         {
             cleaned += ch;
@@ -328,7 +324,6 @@ bool parse_percent_any(const std::string& text, int& hundredths, bool& clamped)
     return true;
 }
 
-
 namespace
 {
 const int kDaysInMonth[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
@@ -408,7 +403,7 @@ bool parse_ymd(const std::string& text, std::string& iso)
     int year = 0;
     if (a.size() == 4)
     {
-        // ISO: г.гггг-мм-дд
+
         year = std::atoi(a.c_str());
         month = std::atoi(b.c_str());
         day = std::atoi(c.c_str());
@@ -514,7 +509,7 @@ bool parse_time_part(const std::string& text, std::string& hms)
     hms = two_digits(h) + ":" + two_digits(m) + ":" + two_digits(s);
     return true;
 }
-} // namespace
+}
 std::string clean_role(const std::string& text)
 {
     std::string t = norm_name(text);
@@ -673,7 +668,6 @@ bool parse_datetime_any(const std::string& text, std::string& iso_datetime)
     return true;
 }
 
-
 std::string clean_order_number(const std::string& text)
 {
     std::string result;
@@ -795,7 +789,6 @@ bool parse_composition(const std::string& text, std::vector<std::pair<std::strin
     }
     return ok && !lines.empty();
 }
-
 
 std::string clean_device(const std::string& text)
 {

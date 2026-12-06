@@ -1,6 +1,3 @@
-// Назначение: генератор тестовых данных и замеры алгоритма поиска дублей (АЛ-04, АЛ-05).
-// Автор: студент, 30.11.2026.
-
 #include <windows.h>
 
 #include "app.h"
@@ -99,7 +96,6 @@ bool same_client(const ClientRecord& left, const ClientRecord& right)
     return phone_equal || email_equal || name_equal;
 }
 
-// Простой перебор всех пар — исходный вариант до оптимизации (О(n^2)).
 double measure_naive(const std::vector<ClientRecord>& clients)
 {
     auto start = std::chrono::steady_clock::now();
@@ -119,7 +115,7 @@ double measure_naive(const std::vector<ClientRecord>& clients)
     std::cout << "  (пар совпадений при переборе: " << matches << ")\n";
     return elapsed;
 }
-} // namespace
+}
 
 int main()
 {

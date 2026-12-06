@@ -1,5 +1,4 @@
 @echo off
-rem Build and run unit tests (IS-02). Coverage instrumentation for gcov.
 setlocal
 cd /d "%~dp0"
 if not exist build mkdir build

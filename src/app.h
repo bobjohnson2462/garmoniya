@@ -1,6 +1,3 @@
-// Назначение: общие объявления приложения (типы, классы и прототипы модулей).
-// Автор: студент, 30.11.2026.
-
 #pragma once
 
 #include <string>
@@ -13,10 +10,6 @@
 #include <thread>
 #include <functional>
 
-// Назначение: преобразование строк UTF-8/UTF-16 и нормализация данных.
-// Автор: студент, 30.11.2026.
-
-
 std::wstring to_wide(const std::string& utf8);
 std::string to_utf8(const std::wstring& wide);
 std::string trim(const std::string& text);
@@ -26,18 +19,10 @@ std::vector<std::string> split_words(const std::string& text);
 std::string normalize_phone(const std::string& text);
 std::string normalize_email(const std::string& text);
 
-// Назначение: даты в форматах интерфейса и БД.
-// Автор: студент, 30.11.2026.
-
-
 bool parse_date_ddmmyyyy(const std::string& text, std::string& iso_date);
 std::string iso_to_display(const std::string& iso_date);
 std::string today_iso();
 std::string timestamp_for_file();
-
-// Назначение: денежные расчёты (копейки) и проценты скидки.
-// Автор: студент, 30.11.2026.
-
 
 long long parse_money(const std::string& text, bool& ok);
 int parse_percent(const std::string& text, bool& ok);
@@ -49,10 +34,6 @@ std::string percent_to_sql(int hundredths);
 long long money_from_sql(const std::string& text);
 int percent_from_sql(const std::string& text);
 
-// Назначение: хэширование паролей средствами Windows (BCrypt/PBKDF2) и случайные коды.
-// Автор: студент, 30.11.2026.
-
-
 struct PasswordHash
 {
     std::string salt_hex;
@@ -63,10 +44,6 @@ bool make_password_hash(const std::string& password, PasswordHash& result);
 bool verify_password(const std::string& password, const std::string& salt_hex, const std::string& hash_hex);
 std::string random_code(int digits);
 std::string hex_encode(const unsigned char* data, size_t length);
-
-// Назначение: структуры предметной области.
-// Автор: студент, 30.11.2026.
-
 
 struct User
 {
@@ -135,10 +112,6 @@ struct Order
     std::vector<OrderLine> lines;
 };
 
-// Назначение: чтение и запись config.ini, сборка строки подключения.
-// Автор: студент, 30.11.2026.
-
-
 struct Config
 {
     std::string driver = "ODBC Driver 17 for SQL Server";
@@ -173,10 +146,6 @@ struct Config
     std::string connection_string(const std::string& db_name) const;
     std::string path(const std::string& relative) const;
 };
-
-// Назначение: удобная обёртка над системным модулем C для основного приложения.
-// Автор: студент, 30.11.2026.
-
 
 struct SysInfo
 {
@@ -248,10 +217,6 @@ bool platform_process_info(unsigned long pid, std::string& name, unsigned long l
                            unsigned long long& cpu_ms, bool& alive);
 bool platform_terminate(unsigned long pid);
 
-// Назначение: минимальная обёртка над ODBC для SQL Server.
-// Автор: студент, 30.11.2026.
-
-
 using Param = std::optional<std::string>;
 using Params = std::vector<Param>;
 using Rows = std::vector<std::vector<std::string>>;
@@ -288,18 +253,12 @@ private:
     long long affected_ = 0;
 };
 
-// Назначение: стек отмены и повтора операций администратора.
-// Автор: студент, 30.11.2026.
-
-
 struct DbStatement
 {
     std::string sql;
     Params params;
 };
 
-// Содержимое файла изображения до операции: отмена восстанавливает файл,
-// повтор — снова удаляет восстановленный (ФТ-17, ФТ-23).
 struct FileRestore
 {
     std::string path;
@@ -337,17 +296,9 @@ private:
     std::deque<DbCommand> redo_stack_;
 };
 
-// Назначение: журнал приложения с ротацией при достижении 5 МБ (СМ-16).
-// Автор: студент, 30.11.2026.
-
-
 void log_init(const Config& config);
 void log_write(const std::string& message);
 std::string log_file_path();
-
-// Назначение: вспомогательные функции экранов файлов и копий (размеры, маски, пути).
-// Автор: студент, 30.11.2026.
-
 
 std::string format_size(long long bytes);
 std::string attributes_text(unsigned long attributes);
@@ -355,40 +306,19 @@ bool wildcard_match(const std::string& text, const std::string& mask);
 std::vector<std::string> working_dirs(const Config& config);
 std::string relative_to_base(const std::string& base, const std::string& full);
 
-// Назначение: загрузка изображений позиций: проверка размера, приведение к 300×200 (ФТ-17).
-// Автор: студент, 30.11.2026.
-
-
-// Проверяет расширение файла.
 bool image_extension_ok(const std::string& path);
 
-// Копирует изображение в каталог приложения, приводит к 300×200 без искажения пропорций.
-// Возвращает имя файла относительно каталога изображений (его и сохраняем в БД).
 bool image_upload(const Config& config, const std::string& source_path, std::string& stored_name, std::string& error);
 
-// Полный путь к файлу изображения по значению из БД.
 std::string image_full_path(const Config& config, const std::string& stored_name);
 
-// Удаляет файл изображения (используется при замене и откате).
 void image_remove(const Config& config, const std::string& stored_name);
-
-// Назначение: первичная настройка базы данных и выполнение sql-скрипта.
-// Автор: студент, 30.11.2026.
-
 
 bool schema_present(Db& db);
 bool init_database(const Config& config, std::string& message);
 
-// Назначение: демонстрационные пользователи и заказы для первого запуска.
-// Автор: студент, 30.11.2026.
-
-
 bool seed_demo_users(Db& db, std::string& error);
 bool seed_demo_orders(Db& db, std::string& error);
-
-// Назначение: загрузка справочников и выбор значения в консоли.
-// Автор: студент, 30.11.2026.
-
 
 bool load_refs(Db& db, const std::string& sql, std::vector<RefItem>& items, std::string& error);
 bool load_categories(Db& db, std::vector<RefItem>& items, std::string& error);
@@ -398,14 +328,6 @@ bool load_units(Db& db, std::vector<RefItem>& items, std::string& error);
 bool load_statuses(Db& db, std::vector<RefItem>& items, std::string& error);
 bool load_pickup_points(Db& db, std::vector<RefItem>& items, std::string& error);
 bool load_clients(Db& db, std::vector<RefItem>& items, std::string& error);
-
-void print_refs(const std::vector<RefItem>& items, const std::string& title);
-int choose_ref(const std::vector<RefItem>& items, const std::string& title, bool allow_zero,
-               const std::string& zero_label = "— без ограничения");
-
-// Назначение: выборка каталога с поиском, фильтрами и сортировкой.
-// Автор: студент, 30.11.2026.
-
 
 struct CatalogFilter
 {
@@ -422,10 +344,6 @@ Item item_from_row(const std::vector<std::string>& row);
 bool item_load(Db& db, int item_id, Item& item, std::string& error);
 bool item_load_by_article(Db& db, const std::string& article, Item& item, std::string& error);
 
-// Назначение: добавление, изменение и удаление позиций каталога.
-// Автор: студент, 30.11.2026.
-
-
 bool validate_item(const Item& item, std::string& error);
 bool item_article_exists(Db& db, const std::string& article, int exclude_id, bool& exists, std::string& error);
 bool item_create(Db& db, Item& item, int user_id, History& history, std::string& error);
@@ -433,20 +351,12 @@ bool item_update(Db& db, const Item& original, const Item& updated, const FileRe
                  int user_id, History& history, std::string& error);
 bool item_delete(Db& db, int item_id, int user_id, History& history, std::string& error);
 
-// Назначение: внутренние помощники модуля заказов (транзакции и остатки).
-// Автор: студент, 30.11.2026.
-
-
 bool exec_statement(Db& db, const DbStatement& statement, std::string& error);
 DbStatement line_insert_statement(int order_id, const OrderLine& line);
 void append_stock(std::vector<DbStatement>& statements, const std::vector<OrderLine>& lines, int sign);
 std::vector<DbStatement> restore_order_statements(const Order& order);
 bool order_number_exists(Db& db, const std::string& number, int exclude_id, bool& exists, std::string& error);
 bool validate_order(Order& order, std::string& error);
-
-// Назначение: заказы, состав заказов и согласованное изменение остатков.
-// Автор: студент, 30.11.2026.
-
 
 bool order_load(Db& db, int order_id, Order& order, std::string& error);
 bool order_load_by_number(Db& db, const std::string& number, Order& order, std::string& error);
@@ -459,10 +369,6 @@ bool order_update(Db& db, const Order& original, const Order& updated, int user_
                   std::string& error);
 bool order_delete(Db& db, int order_id, int user_id, History& history, std::string& error);
 bool order_status_is_final(const Order& order);
-
-// Назначение: журнал действий пользователей.
-// Автор: студент, 30.11.2026.
-
 
 struct JournalEntry
 {
@@ -488,10 +394,6 @@ bool journal_load(Db& db, const JournalFilter& filter, int limit, std::vector<Jo
                   std::string& error);
 bool journal_users(Db& db, std::vector<RefItem>& users, std::string& error);
 
-// Назначение: отчёты и выгрузка в CSV и XML.
-// Автор: студент, 30.11.2026.
-
-
 struct ReportData
 {
     std::string name;
@@ -508,10 +410,6 @@ bool build_pickup_report(Db& db, ReportData& report, std::string& error);
 bool export_report(const Config& config, const ReportData& report, const std::string& file_base, std::string& csv_path,
                    std::string& xml_path, std::string& error);
 
-// Назначение: резервные копии БД и изображений, хранение 7 последних (СМ-15).
-// Автор: студент, 30.11.2026.
-
-
 struct BackupInfo
 {
     std::string name;
@@ -525,10 +423,6 @@ bool create_backup(Db& db, const Config& config, BackupInfo& info, std::string& 
 std::vector<BackupInfo> list_backups(const Config& config);
 bool cleanup_backups(const Config& config, int keep, std::string& error);
 
-// Назначение: резервное копирование по расписанию в фоне (СМ-21).
-// Автор: студент, 30.11.2026.
-
-
 class BackupScheduler
 {
 public:
@@ -538,7 +432,6 @@ public:
     BackupScheduler(const BackupScheduler&) = delete;
     BackupScheduler& operator=(const BackupScheduler&) = delete;
 
-    // Запускает поток, если интервал в настройках больше нуля.
     bool start();
     void stop();
     bool is_running() const;
@@ -555,10 +448,6 @@ private:
     std::string last_message_;
 };
 
-// Назначение: рабочие каталоги, опрос компьютера и контроль свободного места (СМ-01, СМ-02, СМ-12).
-// Автор: студент, 30.11.2026.
-
-
 struct SystemStatus
 {
     SysInfo info;
@@ -573,10 +462,6 @@ bool collect_system(Db& db, const Config& config, SystemStatus& status, std::str
 bool space_allows(const Config& config, std::string& reason);
 std::string format_gb(long long bytes);
 
-// Назначение: звуковые и визуальные уведомления, журнал событий устройства (СМ-06..СМ-09).
-// Автор: студент, 30.11.2026.
-
-
 enum class Signal
 {
     Info,
@@ -587,23 +472,12 @@ enum class Signal
 std::string signal_title(Signal signal);
 int signal_frequency(const Config& config, Signal signal);
 
-// Воспроизводит сигнал (если есть устройство), дублирует визуально,
-// пишет событие в device_event, журнал действий и файл журнала.
 void notify_event(Db& db, const Config& config, int user_id, Signal signal,
                   const std::string& event_name, const std::string& message);
 
-// Фиксирует изменение громкости в журнале событий устройства (СМ-09).
 void notify_volume_change(Db& db, const Config& config, int user_id, int old_volume, int new_volume);
 
-// Назначение: вход в систему с блокировкой после неудачных попыток.
-// Автор: студент, 30.11.2026.
-
-
 bool auth_login(Db& db, const std::string& login, const std::string& password, User& user, std::string& error);
-
-// Назначение: правила очистки данных заказчика (ДН-04). Чистые функции без БД.
-// Автор: студент, 30.11.2026.
-
 
 std::string collapse_spaces(const std::string& text);
 std::string utf8_lower(const std::string& text);
@@ -629,10 +503,6 @@ std::string clean_event(const std::string& text);
 bool parse_tone_hz(const std::string& text, int& hz);
 int extract_duration_ms(const std::string& comment);
 
-// Назначение: поиск дублей клиентов (телефон, email, ФИО + дата рождения; транзитивно).
-// Автор: студент, 30.11.2026.
-
-
 struct ClientRecord
 {
     int id = 0;
@@ -648,78 +518,4 @@ struct DuplicateGroup
     std::vector<std::string> reasons;
 };
 
-// Группы из двух и более записей. Порядок устойчивый: по первому идентификатору группы.
 std::vector<DuplicateGroup> find_duplicates(const std::vector<ClientRecord>& clients);
-
-// Назначение: консольный интерфейс: цвета, заголовки, ввод и сообщения.
-// Автор: студент, 30.11.2026.
-
-
-namespace ui
-{
-const int kDefault = 7;
-const int kGray = 8;
-const int kCyan = 11;
-const int kRed = 12;
-const int kYellow = 14;
-const int kGreen = 10;
-const int kBrown = 6;
-const int kBlack = 0;
-const int kDiscountBackground = 3;
-const int kEmptyBackground = 11;
-} // namespace ui
-
-void console_setup();
-void clear_screen();
-void set_color(int foreground, int background = 0);
-void reset_color();
-int console_width();
-void print_app_header(const std::string& screen, const std::string& user_name);
-void print_separator(char symbol, int width);
-void print_ok(const std::string& text);
-void print_info(const std::string& text);
-void print_warn(const std::string& text);
-void print_error(const std::string& text);
-void pause_screen();
-std::string read_text(const std::string& prompt);
-int read_int(const std::string& prompt, int min_value, int max_value);
-std::string read_password(const std::string& prompt);
-bool ask_yes_no(const std::string& question);
-
-// Назначение: объявления экранов приложения.
-// Автор: студент, 30.11.2026.
-
-
-class BackupScheduler;
-
-std::optional<User> login_screen(Db& db);
-void catalog_screen(Db& db, const User& user);
-void items_screen(Db& db, const User& user, History& history, const Config& config);
-void orders_screen(Db& db, const User& user, History& history);
-void journal_screen(Db& db, const User& user, History& history);
-void reports_screen(Db& db, const User& user, const Config& config);
-void duplicates_screen(Db& db, const User& user);
-void import_screen(Db& db, const User& user, const Config& config);
-void files_screen(Db& db, const User& user, const Config& config);
-void orphan_images_screen(Db& db, const User& user, const Config& config);
-void backups_screen(Db& db, const User& user, const Config& config, BackupScheduler* scheduler);
-void print_screen(Db& db, const User& user, const Config& config);
-void system_screen(Db& db, const User& user, Config& config, BackupScheduler* scheduler);
-
-// Назначение: внутренние помощники экранов заказов (просмотр, ввод полей, формы).
-// Автор: студент, 30.11.2026.
-
-
-std::string ref_name(const std::vector<RefItem>& items, int id);
-void print_lines(const Order& order);
-void print_order(const Order& order);
-
-bool choose_status(Db& db, Order& order);
-bool choose_customer(Db& db, Order& order);
-bool choose_pickup(Db& db, Order& order);
-void edit_dates(Order& order);
-
-void view_order(Db& db, const User& user, History& history, const Order& original);
-void create_order_flow(Db& db, const User& user, History& history);
-void delete_order_flow(Db& db, const User& user, History& history);
-

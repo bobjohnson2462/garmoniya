@@ -1,0 +1,987 @@
+#include "gui.h"
+
+#include <filesystem>
+#include <fstream>
+#include <memory>
+
+namespace
+{
+enum
+{
+    ID_SYS_INFO = 10001,
+    ID_SYS_FILES,
+    ID_SYS_IMAGES,
+    ID_SYS_BACKUPS,
+    ID_SYS_PRINT,
+    ID_SYS_PROCESSES,
+    ID_SYS_SOUND,
+    ID_SYS_CLOSE
+};
+
+void system_info_window(HWND owner)
+{
+    SystemStatus status;
+    std::string error;
+    if (!collect_system(*app().db, app().config, status, error))
+    {
+        gui_error(owner, "Не удалось опросить компьютер: " + error);
+        return;
+    }
+
+    std::wstring text;
+    text += L"Компьютер: " + to_wide(status.info.computer) + L"\r\n";
+    text += L"Система: " + to_wide(status.info.os) + L"\r\n";
+    text += L"Процессор: " + to_wide(status.info.cpu) + L" (" + std::to_wstring(status.info.cores) + L" ядер)\r\n\r\n";
+    text += L"Диски:\r\n";
+    for (const auto& disk : status.disks)
+    {
+        text += L"  " + to_wide(disk.name) + L" " + to_wide(disk.fs) + L" — всего " + to_wide(format_gb(disk.total_bytes)) +
+                L", свободно " + to_wide(format_gb(disk.free_bytes)) + L"\r\n";
+    }
+    text += L"\r\nПринтеры:\r\n";
+    if (status.printers.empty())
+    {
+        text += L"  не найдены\r\n";
+    }
+    for (const auto& printer : status.printers)
+    {
+        text += L"  " + to_wide(printer.name) + (printer.is_default ? L" (по умолчанию)" : L"") + L"\r\n";
+    }
+    text += L"\r\nСвободно на диске приложения: " + to_wide(format_gb(status.app_free_bytes)) + L"\r\n";
+    std::string reason;
+    if (!space_allows(app().config, reason))
+    {
+        text += L"\r\n" + to_wide(reason) + L"\r\n";
+    }
+
+    journal_add(*app().db, app().user.id, "Просмотр", "Система", status.info.computer, "Сведения о компьютере");
+
+    auto window = gui_window(L"Сведения о компьютере", 760, 520,
+                             [](HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam) -> LRESULT
+                             {
+                                 if (message == WM_COMMAND && LOWORD(wparam) == IDCANCEL)
+                                 {
+                                     DestroyWindow(hwnd);
+                                     return 0;
+                                 }
+                                 if (message == WM_CLOSE)
+                                 {
+                                     DestroyWindow(hwnd);
+                                     return 0;
+                                 }
+                                 return DefWindowProcW(hwnd, message, wparam, lparam);
+                             },
+                             owner);
+    if (window == nullptr)
+    {
+        return;
+    }
+    gui_edit(window, 10101, text, 20, 20, 720, 420, ES_MULTILINE | ES_READONLY | WS_VSCROLL | ES_AUTOVSCROLL);
+    gui_button(window, IDCANCEL, L"Закрыть", 620, 460, 120, 32, true);
+    gui_modal(window);
+}
+
+enum
+{
+    ID_FILES_MASK = 11001,
+    ID_FILES_SHOW,
+    ID_FILES_LIST,
+    ID_FILES_INFO,
+    ID_FILES_CLOSE
+};
+
+struct FilesState
+{
+    HWND window = nullptr;
+    HWND mask = nullptr;
+    HWND list = nullptr;
+    HWND info = nullptr;
+};
+
+void files_refresh(FilesState& state)
+{
+    std::string mask = trim(to_utf8(gui_text_of(state.mask)));
+    if (mask.empty())
+    {
+        mask = "*";
+    }
+    gui_list_clear(state.list);
+    long long total_size = 0;
+    int total_files = 0;
+    int shown = 0;
+    for (const auto& dir_name : working_dirs(app().config))
+    {
+        std::string root = app().config.path(dir_name);
+        if (!platform_path_exists(root))
+        {
+            continue;
+        }
+        for (const auto& entry : platform_scan(root))
+        {
+            if (entry.is_dir)
+            {
+                continue;
+            }
+            total_size += entry.size;
+            ++total_files;
+            if (shown >= 500 || !wildcard_match(entry.name, mask))
+            {
+                continue;
+            }
+            gui_list_add(state.list,
+                         {to_wide(dir_name), to_wide(entry.name), to_wide(format_size(entry.size)),
+                          to_wide(entry.modified), to_wide(attributes_text(entry.attributes))});
+            ++shown;
+        }
+    }
+    std::wstring info = L"Файлов: " + std::to_wstring(total_files) + L", размер: " +
+                        to_wide(format_size(total_size)) + L", показано: " + std::to_wstring(shown);
+    if (shown >= 500)
+    {
+        info += L" (первые 500)";
+    }
+    gui_set_text(state.info, info);
+    if (mask == "*")
+    {
+        journal_add(*app().db, app().user.id, "Просмотр", "Файлы", "рабочие каталоги", "Обход файлов");
+    }
+}
+
+void files_window(HWND owner)
+{
+    auto state = std::make_shared<FilesState>();
+    state->window = gui_window(L"Файлы рабочих каталогов", 980, 620,
+                               [state](HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam) -> LRESULT
+                               {
+                                   if (message == WM_COMMAND)
+                                   {
+                                       int id = LOWORD(wparam);
+                                       if (id == ID_FILES_SHOW)
+                                       {
+                                           files_refresh(*state);
+                                           return 0;
+                                       }
+                                       if (id == ID_FILES_CLOSE)
+                                       {
+                                           DestroyWindow(hwnd);
+                                           return 0;
+                                       }
+                                   }
+                                   if (message == WM_CLOSE)
+                                   {
+                                       DestroyWindow(hwnd);
+                                       return 0;
+                                   }
+                                   return DefWindowProcW(hwnd, message, wparam, lparam);
+                               },
+                               owner);
+    if (state->window == nullptr)
+    {
+        return;
+    }
+    gui_text(state->window, L"Маска имени:", 20, 24, 90, 20);
+    state->mask = gui_edit(state->window, ID_FILES_MASK, L"*", 115, 20, 200, 26);
+    gui_button(state->window, ID_FILES_SHOW, L"Показать", 330, 18, 110, 30);
+    gui_button(state->window, ID_FILES_CLOSE, L"Закрыть", 840, 18, 120, 30);
+    state->info = gui_text(state->window, L"", 20, 60, 700, 20);
+    state->list = gui_list(state->window, ID_FILES_LIST, 20, 90, 940, 500);
+    gui_list_columns(state->list,
+                     {{L"Каталог", 110}, {L"Имя", 420}, {L"Размер", 110}, {L"Изменён", 160}, {L"Атрибуты", 120}});
+    files_refresh(*state);
+    gui_modal(state->window);
+}
+
+void images_cleanup(HWND owner)
+{
+    std::string error;
+    Rows rows;
+    if (!app().db->query("SELECT id_item, article, image_path FROM item WHERE image_path IS NOT NULL AND image_path <> ''",
+                         rows, error))
+    {
+        gui_error(owner, error);
+        return;
+    }
+
+    std::vector<std::string> lower_paths;
+    std::vector<int> ids;
+    std::vector<std::string> articles;
+    std::vector<std::string> paths;
+    for (const auto& row : rows)
+    {
+        ids.push_back(std::stoi(row[0]));
+        articles.push_back(row[1]);
+        paths.push_back(row[2]);
+        lower_paths.push_back(lower_ascii(row[2]));
+    }
+
+    std::vector<std::string> files;
+    std::string images_dir = app().config.path(app().config.image_dir);
+    if (platform_path_exists(images_dir))
+    {
+        for (const auto& entry : platform_scan(images_dir))
+        {
+            if (entry.is_dir)
+            {
+                continue;
+            }
+            std::filesystem::path parent = std::filesystem::u8path(entry.full_path).parent_path();
+            if (parent != std::filesystem::u8path(images_dir))
+            {
+                continue;
+            }
+            if (iequals(entry.name, "picture.png"))
+            {
+                continue;
+            }
+            files.push_back(entry.name);
+        }
+    }
+
+    std::vector<std::string> orphans;
+    for (const auto& file : files)
+    {
+        std::string lower = lower_ascii(file);
+        bool used = false;
+        for (const auto& known : lower_paths)
+        {
+            if (known == lower)
+            {
+                used = true;
+                break;
+            }
+        }
+        if (!used)
+        {
+            orphans.push_back(file);
+        }
+    }
+
+    std::vector<size_t> lost;
+    for (size_t index = 0; index < paths.size(); ++index)
+    {
+        if (!platform_path_exists(image_full_path(app().config, paths[index])))
+        {
+            lost.push_back(index);
+        }
+    }
+
+    std::wstring text = L"Осиротевшие файлы (есть в каталоге, нет в БД): " + std::to_wstring(orphans.size()) + L"\r\n";
+    for (size_t index = 0; index < orphans.size() && index < 20; ++index)
+    {
+        text += L"  " + to_wide(orphans[index]) + L"\r\n";
+    }
+    text += L"\r\nПотерянные ссылки (есть в БД, файла нет): " + std::to_wstring(lost.size()) + L"\r\n";
+    for (size_t index = 0; index < lost.size() && index < 20; ++index)
+    {
+        text += L"  " + to_wide(articles[lost[index]]) + L" -> " + to_wide(paths[lost[index]]) + L"\r\n";
+    }
+    MessageBoxW(owner, text.c_str(), L"Изображения", MB_OK | MB_ICONINFORMATION);
+
+    if (!orphans.empty() &&
+        gui_confirm(owner, "Удалить осиротевшие файлы (" + std::to_string(orphans.size()) + ")?"))
+    {
+        int removed = 0;
+        for (const auto& file : orphans)
+        {
+            std::string full = images_dir + "\\" + file;
+            platform_set_readonly(full, false);
+            if (platform_delete_file(full))
+            {
+                ++removed;
+            }
+        }
+        journal_add(*app().db, app().user.id, "Очистка", "Изображения", "осиротевшие файлы",
+                    "Удалено: " + std::to_string(removed));
+        log_write("Удалены осиротевшие изображения: " + std::to_string(removed));
+        gui_info(owner, "Удалено файлов: " + std::to_string(removed));
+    }
+
+    if (!lost.empty() && gui_confirm(owner, "Очистить потерянные ссылки в БД (" + std::to_string(lost.size()) + ")?"))
+    {
+        int cleared = 0;
+        for (size_t index : lost)
+        {
+            Params params{std::to_string(ids[index])};
+            std::string update_error;
+            if (app().db->exec_params("UPDATE item SET image_path = NULL, row_version = row_version + 1 "
+                                      "WHERE id_item = ?",
+                                      params, update_error))
+            {
+                ++cleared;
+            }
+        }
+        journal_add(*app().db, app().user.id, "Очистка", "Изображения", "потерянные ссылки",
+                    "Очищено: " + std::to_string(cleared));
+        log_write("Очищены потерянные ссылки на изображения: " + std::to_string(cleared));
+        gui_info(owner, "Очищено ссылок: " + std::to_string(cleared));
+    }
+}
+
+enum
+{
+    ID_BACKUP_LIST = 12001,
+    ID_BACKUP_CREATE,
+    ID_BACKUP_DELETE,
+    ID_BACKUP_REFRESH,
+    ID_BACKUP_CLOSE,
+    ID_BACKUP_STATUS
+};
+
+struct BackupsState
+{
+    HWND window = nullptr;
+    HWND list = nullptr;
+    HWND status = nullptr;
+    std::vector<BackupInfo> backups;
+};
+
+void backups_refresh(BackupsState& state)
+{
+    state.backups = list_backups(app().config);
+    gui_list_clear(state.list);
+    for (size_t index = 0; index < state.backups.size(); ++index)
+    {
+        const BackupInfo& info = state.backups[index];
+        gui_list_add(state.list,
+                     {to_wide(info.name), to_wide(format_size(info.size_bytes)), info.db_ok ? L"да" : L"нет",
+                      info.images_ok ? L"да" : L"нет"},
+                     static_cast<LPARAM>(index + 1));
+    }
+    std::wstring text = L"Резервных копий: " + std::to_wstring(state.backups.size());
+    if (app().scheduler != nullptr)
+    {
+        text += L" | по расписанию: ";
+        text += app().scheduler->is_running() ? L"включено" : L"выключено";
+        std::string message = app().scheduler->last_message();
+        if (!message.empty())
+        {
+            text += L" (" + to_wide(message) + L")";
+        }
+    }
+    gui_set_text(state.status, text);
+}
+
+void backups_window(HWND owner)
+{
+    auto state = std::make_shared<BackupsState>();
+    state->window = gui_window(L"Резервные копии", 900, 540,
+                               [state](HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam) -> LRESULT
+                               {
+                                   if (message == WM_COMMAND)
+                                   {
+                                       int id = LOWORD(wparam);
+                                       if (id == ID_BACKUP_CREATE)
+                                       {
+                                           std::string reason;
+                                           if (!space_allows(app().config, reason))
+                                           {
+                                               gui_warn(hwnd, reason);
+                                               return 0;
+                                           }
+                                           BackupInfo info;
+                                           std::string error;
+                                           if (create_backup(*app().db, app().config, info, error))
+                                           {
+                                               journal_add(*app().db, app().user.id, "Резервное копирование",
+                                                           "База данных", info.name,
+                                                           "Размер: " + format_size(info.size_bytes));
+                                               gui_info(hwnd, "Создана копия " + info.name + " (" +
+                                                                  format_size(info.size_bytes) + ")");
+                                               backups_refresh(*state);
+                                           }
+                                           else
+                                           {
+                                               gui_error(hwnd, "Не удалось создать копию: " + error);
+                                           }
+                                           return 0;
+                                       }
+                                       if (id == ID_BACKUP_DELETE)
+                                       {
+                                           int number = static_cast<int>(gui_list_selected_data(state->list));
+                                           if (number <= 0 || number > static_cast<int>(state->backups.size()))
+                                           {
+                                               gui_warn(hwnd, "Выберите копию в списке.");
+                                               return 0;
+                                           }
+                                           const BackupInfo& info = state->backups[static_cast<size_t>(number - 1)];
+                                           if (!gui_confirm(hwnd, "Удалить копию " + info.name + "?"))
+                                           {
+                                               return 0;
+                                           }
+                                           for (const auto& entry : platform_scan(info.path))
+                                           {
+                                               if (!entry.is_dir)
+                                               {
+                                                   platform_set_readonly(entry.full_path, false);
+                                               }
+                                           }
+                                           if (platform_delete_tree(info.path))
+                                           {
+                                               journal_add(*app().db, app().user.id, "Удаление", "Резервная копия",
+                                                           info.name, std::string());
+                                               log_write("Удалена резервная копия " + info.name);
+                                               backups_refresh(*state);
+                                           }
+                                           else
+                                           {
+                                               gui_error(hwnd, "Не удалось удалить копию (файл занят или нет прав).");
+                                           }
+                                           return 0;
+                                       }
+                                       if (id == ID_BACKUP_REFRESH)
+                                       {
+                                           backups_refresh(*state);
+                                           return 0;
+                                       }
+                                       if (id == ID_BACKUP_CLOSE)
+                                       {
+                                           DestroyWindow(hwnd);
+                                           return 0;
+                                       }
+                                   }
+                                   if (message == WM_CLOSE)
+                                   {
+                                       DestroyWindow(hwnd);
+                                       return 0;
+                                   }
+                                   return DefWindowProcW(hwnd, message, wparam, lparam);
+                               },
+                               owner);
+    if (state->window == nullptr)
+    {
+        return;
+    }
+    state->status = gui_text(state->window, L"", 20, 20, 860, 20);
+    state->list = gui_list(state->window, ID_BACKUP_LIST, 20, 50, 860, 420);
+    gui_list_columns(state->list, {{L"Имя", 400}, {L"Размер", 140}, {L"БД", 100}, {L"Изображения", 140}});
+    gui_button(state->window, ID_BACKUP_CREATE, L"Создать копию", 20, 485, 160, 32);
+    gui_button(state->window, ID_BACKUP_DELETE, L"Удалить копию", 190, 485, 160, 32);
+    gui_button(state->window, ID_BACKUP_REFRESH, L"Обновить", 360, 485, 130, 32);
+    gui_button(state->window, ID_BACKUP_CLOSE, L"Закрыть", 760, 485, 120, 32);
+    backups_refresh(*state);
+    gui_modal(state->window);
+}
+
+std::vector<std::string> receipt_lines(const Order& order)
+{
+    std::vector<std::string> lines;
+    lines.push_back("Магазин музыкальных инструментов «Гармония»");
+    lines.push_back("ТАЛОН ПОЛУЧЕНИЯ ЗАКАЗА");
+    lines.push_back("--------------------------------------------------");
+    lines.push_back("Заказ: " + order.number + "    Дата заказа: " + iso_to_display(order.order_date));
+    lines.push_back("Дата доставки: " + iso_to_display(order.delivery_date));
+    lines.push_back("Пункт выдачи: " + order.pickup_address);
+    lines.push_back("Клиент: " + order.customer_name);
+    lines.push_back("");
+    lines.push_back("Состав заказа:");
+    for (const auto& line : order.lines)
+    {
+        long long line_total = final_price(line.unit_price_cents, line.discount_hundredths) * line.quantity;
+        lines.push_back("  " + line.article + " " + line.name);
+        lines.push_back("     " + std::to_string(line.quantity) + " x " + format_money(line.unit_price_cents) + " - " +
+                        format_percent(line.discount_hundredths) + " = " + format_money(line_total));
+    }
+    lines.push_back("");
+    lines.push_back("Итог: " + format_money(order_total(order.lines)));
+    lines.push_back("Код получения: " + order.pickup_code);
+    lines.push_back("");
+    lines.push_back("Спасибо за покупку!");
+    return lines;
+}
+
+enum
+{
+    ID_PRINT_NUMBER = 13001,
+    ID_PRINT_FIND,
+    ID_PRINT_PREVIEW,
+    ID_PRINT_PRINTER,
+    ID_PRINT_RUN,
+    ID_PRINT_RESULT,
+    ID_PRINT_CLOSE
+};
+
+struct PrintState
+{
+    HWND window = nullptr;
+    HWND number = nullptr;
+    HWND preview = nullptr;
+    HWND printer = nullptr;
+    HWND result = nullptr;
+    Order order;
+    std::vector<std::string> lines;
+    bool loaded = false;
+};
+
+void print_find(PrintState& state)
+{
+    std::string number = trim(to_utf8(gui_text_of(state.number)));
+    if (number.empty())
+    {
+        gui_warn(state.window, "Введите номер заказа.");
+        return;
+    }
+    Order order;
+    std::string error;
+    if (!order_load_by_number(*app().db, number, order, error))
+    {
+        gui_error(state.window, error);
+        return;
+    }
+    state.order = order;
+    state.lines = receipt_lines(order);
+    state.loaded = true;
+    std::wstring text;
+    for (const auto& line : state.lines)
+    {
+        text += to_wide(line) + L"\r\n";
+    }
+    gui_set_text(state.preview, text);
+
+    SendMessageW(state.printer, CB_RESETCONTENT, 0, 0);
+    std::vector<PrinterEntry> printers = platform_printers();
+    for (size_t index = 0; index < printers.size(); ++index)
+    {
+        gui_combo_add(state.printer, to_wide(printers[index].name) + (printers[index].is_default ? L" (по умолчанию)" : L""),
+                      static_cast<LPARAM>(index));
+    }
+    gui_combo_add(state.printer, L"Сохранить в PDF (каталог экспорта)", -1);
+    if (SendMessageW(state.printer, CB_GETCOUNT, 0, 0) > 0)
+    {
+        SendMessageW(state.printer, CB_SETCURSEL, 0, 0);
+    }
+    gui_set_text(state.result, L"Заказ " + to_wide(order.number) + L" готов к печати.");
+}
+
+void print_run(PrintState& state)
+{
+    if (!state.loaded)
+    {
+        gui_warn(state.window, "Сначала найдите заказ.");
+        return;
+    }
+    std::string reason;
+    if (!space_allows(app().config, reason))
+    {
+        gui_warn(state.window, reason);
+        return;
+    }
+    int index = gui_combo_data(state.printer);
+    std::string document = "Талон заказа " + state.order.number;
+    std::string error;
+    if (index < 0)
+    {
+        std::string path = app().config.export_dir + "\\receipt_" + state.order.number + "_" + timestamp_for_file() +
+                           ".pdf";
+        if (platform_print_pdf(document, app().config.path(path), state.lines, error))
+        {
+            journal_add(*app().db, app().user.id, "Печать", "Заказ", state.order.number, "PDF: " + path);
+            log_write("Талон заказа " + state.order.number + " сохранён в PDF: " + path);
+            gui_set_text(state.result, L"PDF сохранён: " + to_wide(path));
+        }
+        else
+        {
+            gui_error(state.window, "Не удалось напечатать PDF: " + error);
+        }
+        return;
+    }
+
+    std::vector<PrinterEntry> printers = platform_printers();
+    if (index >= static_cast<int>(printers.size()))
+    {
+        gui_error(state.window, "Принтер не найден.");
+        return;
+    }
+    std::string printer = printers[static_cast<size_t>(index)].name;
+    if (platform_print(printer, document, state.lines, error))
+    {
+        journal_add(*app().db, app().user.id, "Печать", "Заказ", state.order.number, "Принтер: " + printer);
+        log_write("Талон заказа " + state.order.number + " отправлен на принтер " + printer);
+        gui_set_text(state.result, L"Документ отправлен на печать: " + to_wide(printer));
+    }
+    else
+    {
+        gui_error(state.window, "Ошибка печати: " + error);
+    }
+}
+
+void print_window(HWND owner)
+{
+    auto state = std::make_shared<PrintState>();
+    state->window = gui_window(L"Печать талона получения", 780, 600,
+                               [state](HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam) -> LRESULT
+                               {
+                                   if (message == WM_COMMAND)
+                                   {
+                                       int id = LOWORD(wparam);
+                                       if (id == ID_PRINT_FIND)
+                                       {
+                                           print_find(*state);
+                                           return 0;
+                                       }
+                                       if (id == ID_PRINT_RUN)
+                                       {
+                                           print_run(*state);
+                                           return 0;
+                                       }
+                                       if (id == ID_PRINT_CLOSE)
+                                       {
+                                           DestroyWindow(hwnd);
+                                           return 0;
+                                       }
+                                   }
+                                   if (message == WM_CLOSE)
+                                   {
+                                       DestroyWindow(hwnd);
+                                       return 0;
+                                   }
+                                   return DefWindowProcW(hwnd, message, wparam, lparam);
+                               },
+                               owner);
+    if (state->window == nullptr)
+    {
+        return;
+    }
+    gui_text(state->window, L"Номер заказа:", 20, 24, 100, 20);
+    state->number = gui_edit(state->window, ID_PRINT_NUMBER, L"", 125, 20, 160, 26);
+    gui_button(state->window, ID_PRINT_FIND, L"Найти", 300, 18, 110, 30);
+    gui_button(state->window, ID_PRINT_CLOSE, L"Закрыть", 640, 18, 120, 30);
+    state->preview = gui_edit(state->window, ID_PRINT_PREVIEW, L"", 20, 60, 740, 340,
+                              ES_MULTILINE | ES_READONLY | WS_VSCROLL | ES_AUTOVSCROLL);
+    gui_text(state->window, L"Устройство:", 20, 424, 100, 20);
+    state->printer = gui_combo(state->window, ID_PRINT_PRINTER, 125, 420, 470, 300);
+    gui_button(state->window, ID_PRINT_RUN, L"Печать", 610, 418, 150, 32);
+    state->result = gui_text(state->window, L"", 20, 470, 740, 20);
+    gui_modal(state->window);
+}
+
+enum
+{
+    ID_PROC_FILTER = 14001,
+    ID_PROC_REFRESH,
+    ID_PROC_LIST,
+    ID_PROC_KILL,
+    ID_PROC_INFO,
+    ID_PROC_CLOSE
+};
+
+struct ProcessState
+{
+    HWND window = nullptr;
+    HWND filter = nullptr;
+    HWND list = nullptr;
+    HWND info = nullptr;
+};
+
+void processes_refresh(ProcessState& state)
+{
+    std::string filter = lower_ascii(trim(to_utf8(gui_text_of(state.filter))));
+    if (filter.empty())
+    {
+        filter = "garmoniya";
+        gui_set_text(state.filter, L"garmoniya");
+    }
+    std::vector<ProcessEntry> processes = platform_process_list();
+    gui_list_clear(state.list);
+    int shown = 0;
+    for (const auto& process : processes)
+    {
+        if (filter != "*" && lower_ascii(process.name).find(filter) == std::string::npos)
+        {
+            continue;
+        }
+        if (shown >= 500)
+        {
+            break;
+        }
+        gui_list_add(state.list,
+                     {std::to_wstring(process.pid), to_wide(process.name),
+                      to_wide(format_size(static_cast<long long>(process.memory_bytes))),
+                      std::to_wstring(process.cpu_ms / 1000) + L" с"},
+                     static_cast<LPARAM>(process.pid));
+        ++shown;
+    }
+    gui_set_text(state.info, L"Показано процессов: " + std::to_wstring(shown));
+}
+
+void processes_window(HWND owner)
+{
+    auto state = std::make_shared<ProcessState>();
+    state->window = gui_window(L"Процессы", 900, 600,
+                               [state](HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam) -> LRESULT
+                               {
+                                   if (message == WM_COMMAND)
+                                   {
+                                       int id = LOWORD(wparam);
+                                       if (id == ID_PROC_REFRESH)
+                                       {
+                                           processes_refresh(*state);
+                                           return 0;
+                                       }
+                                       if (id == ID_PROC_KILL)
+                                       {
+                                           unsigned long pid =
+                                               static_cast<unsigned long>(gui_list_selected_data(state->list));
+                                           if (pid == 0)
+                                           {
+                                               gui_warn(hwnd, "Выберите процесс.");
+                                               return 0;
+                                           }
+                                           std::string name;
+                                           unsigned long long memory = 0;
+                                           unsigned long long cpu = 0;
+                                           bool alive = false;
+                                           if (!platform_process_info(pid, name, memory, cpu, alive) || !alive)
+                                           {
+                                               gui_warn(hwnd, "Процесс с таким PID не найден.");
+                                               return 0;
+                                           }
+                                           if (!gui_confirm(hwnd, "Завершить процесс " + name + " (PID " +
+                                                                      std::to_string(pid) + ")?"))
+                                           {
+                                               return 0;
+                                           }
+                                           if (platform_terminate(pid))
+                                           {
+                                               journal_add(*app().db, app().user.id, "Завершение", "Процесс",
+                                                           std::to_string(pid), name);
+                                               log_write("Завершён процесс " + name + " (PID " +
+                                                         std::to_string(pid) + ")");
+                                               processes_refresh(*state);
+                                           }
+                                           else
+                                           {
+                                               gui_error(hwnd,
+                                                         "Не удалось завершить процесс (нет прав или он уже завершён).");
+                                           }
+                                           return 0;
+                                       }
+                                       if (id == ID_PROC_CLOSE)
+                                       {
+                                           DestroyWindow(hwnd);
+                                           return 0;
+                                       }
+                                   }
+                                   if (message == WM_CLOSE)
+                                   {
+                                       DestroyWindow(hwnd);
+                                       return 0;
+                                   }
+                                   return DefWindowProcW(hwnd, message, wparam, lparam);
+                               },
+                               owner);
+    if (state->window == nullptr)
+    {
+        return;
+    }
+    gui_text(state->window, L"Фильтр по имени:", 20, 24, 110, 20);
+    state->filter = gui_edit(state->window, ID_PROC_FILTER, L"garmoniya", 135, 20, 200, 26);
+    gui_button(state->window, ID_PROC_REFRESH, L"Обновить", 350, 18, 120, 30);
+    gui_button(state->window, ID_PROC_CLOSE, L"Закрыть", 760, 18, 120, 30);
+    state->info = gui_text(state->window, L"", 20, 58, 600, 20);
+    state->list = gui_list(state->window, ID_PROC_LIST, 20, 85, 860, 440);
+    gui_list_columns(state->list, {{L"PID", 100}, {L"Имя", 400}, {L"Память", 180}, {L"Процессор", 150}});
+    gui_button(state->window, ID_PROC_KILL, L"Завершить процесс", 20, 540, 180, 32);
+    processes_refresh(*state);
+    gui_modal(state->window);
+}
+
+enum
+{
+    ID_SOUND_INFO = 15001,
+    ID_SOUND_WARN,
+    ID_SOUND_ERROR,
+    ID_SOUND_VOLUME,
+    ID_SOUND_SAVE,
+    ID_SOUND_CLOSE,
+    ID_SOUND_LABEL
+};
+
+struct SoundState
+{
+    HWND window = nullptr;
+    HWND label = nullptr;
+    HWND volume = nullptr;
+};
+
+void sound_check(SoundState& state, Signal signal)
+{
+    std::string title = signal_title(signal);
+    notify_event(*app().db, app().config, app().user.id, signal, "Проверка сигнала", "Проверка сигнала " + title);
+    gui_set_text(state.label, L"Сигнал «" + to_wide(title) + L"» выполнен.");
+}
+
+void sound_save(SoundState& state)
+{
+    std::string text = trim(to_utf8(gui_text_of(state.volume)));
+    if (text.empty() || text.size() > 3)
+    {
+        gui_warn(state.window, "Укажите громкость от 0 до 100.");
+        return;
+    }
+    for (char ch : text)
+    {
+        if (ch < '0' || ch > '9')
+        {
+            gui_warn(state.window, "Громкость — целое число от 0 до 100.");
+            return;
+        }
+    }
+    int volume = std::stoi(text);
+    if (volume < 0 || volume > 100)
+    {
+        gui_warn(state.window, "Громкость должна быть от 0 до 100.");
+        return;
+    }
+    int old_volume = app().config.tone_volume;
+    app().config.tone_volume = volume;
+    notify_volume_change(*app().db, app().config, app().user.id, old_volume, volume);
+    app().config.save(app().config.path("config.ini"));
+    gui_set_text(state.label, L"Громкость сохранена в config.ini.");
+}
+
+void sound_window(HWND owner)
+{
+    auto state = std::make_shared<SoundState>();
+    state->window = gui_window(L"Аудиоустройство вывода", 560, 380,
+                               [state](HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam) -> LRESULT
+                               {
+                                   if (message == WM_COMMAND)
+                                   {
+                                       int id = LOWORD(wparam);
+                                       if (id == ID_SOUND_INFO)
+                                       {
+                                           sound_check(*state, Signal::Info);
+                                           return 0;
+                                       }
+                                       if (id == ID_SOUND_WARN)
+                                       {
+                                           sound_check(*state, Signal::Warning);
+                                           return 0;
+                                       }
+                                       if (id == ID_SOUND_ERROR)
+                                       {
+                                           sound_check(*state, Signal::Error);
+                                           return 0;
+                                       }
+                                       if (id == ID_SOUND_SAVE)
+                                       {
+                                           sound_save(*state);
+                                           return 0;
+                                       }
+                                       if (id == ID_SOUND_CLOSE)
+                                       {
+                                           DestroyWindow(hwnd);
+                                           return 0;
+                                       }
+                                   }
+                                   if (message == WM_CLOSE)
+                                   {
+                                       DestroyWindow(hwnd);
+                                       return 0;
+                                   }
+                                   return DefWindowProcW(hwnd, message, wparam, lparam);
+                               },
+                               owner);
+    if (state->window == nullptr)
+    {
+        return;
+    }
+    HWND window = state->window;
+    bool available = platform_audio_available();
+    std::wstring text = L"Устройство вывода звука: ";
+    text += available ? L"доступно" : L"не найдено";
+    gui_text(window, text, 20, 20, 500, 20);
+    gui_text(window, L"Информация: " + std::to_wstring(app().config.tone_info_hz) + L" Гц", 20, 50, 300, 20);
+    gui_text(window, L"Предупреждение: " + std::to_wstring(app().config.tone_warn_hz) + L" Гц", 20, 76, 300, 20);
+    gui_text(window, L"Ошибка: " + std::to_wstring(app().config.tone_error_hz) + L" Гц", 20, 102, 300, 20);
+    gui_text(window, L"Длительность: " + std::to_wstring(app().config.tone_duration_ms) + L" мс", 20, 128, 300, 20);
+
+    gui_button(window, ID_SOUND_INFO, L"Проверить информацию", 20, 165, 200, 32);
+    gui_button(window, ID_SOUND_WARN, L"Проверить предупреждение", 230, 165, 210, 32);
+    gui_button(window, ID_SOUND_ERROR, L"Проверить ошибку", 450, 165, 90, 32);
+
+    gui_text(window, L"Громкость, %:", 20, 222, 90, 20);
+    state->volume = gui_edit(window, ID_SOUND_VOLUME, std::to_wstring(app().config.tone_volume), 115, 218, 100, 26);
+    gui_button(window, ID_SOUND_SAVE, L"Сохранить", 230, 216, 120, 30);
+    state->label = CreateWindowExW(0, L"STATIC", L"", WS_CHILD | WS_VISIBLE, 20, 262, 520, 20, window,
+                                   reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_SOUND_LABEL)), app().instance,
+                                   nullptr);
+    SendMessageW(state->label, WM_SETFONT, reinterpret_cast<WPARAM>(gui_font()), TRUE);
+    gui_button(window, ID_SOUND_CLOSE, L"Закрыть", 400, 300, 130, 32);
+    gui_modal(window);
+}
+}
+
+void gui_system()
+{
+    auto state = std::make_shared<HWND>(nullptr);
+    *state = gui_window(L"Система", 540, 440,
+                        [state](HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam) -> LRESULT
+                        {
+                            if (message == WM_COMMAND)
+                            {
+                                int id = LOWORD(wparam);
+                                if (id == ID_SYS_INFO)
+                                {
+                                    system_info_window(hwnd);
+                                    return 0;
+                                }
+                                if (id == ID_SYS_FILES)
+                                {
+                                    files_window(hwnd);
+                                    return 0;
+                                }
+                                if (id == ID_SYS_IMAGES)
+                                {
+                                    images_cleanup(hwnd);
+                                    return 0;
+                                }
+                                if (id == ID_SYS_BACKUPS)
+                                {
+                                    backups_window(hwnd);
+                                    return 0;
+                                }
+                                if (id == ID_SYS_PRINT)
+                                {
+                                    print_window(hwnd);
+                                    return 0;
+                                }
+                                if (id == ID_SYS_PROCESSES)
+                                {
+                                    processes_window(hwnd);
+                                    return 0;
+                                }
+                                if (id == ID_SYS_SOUND)
+                                {
+                                    sound_window(hwnd);
+                                    return 0;
+                                }
+                                if (id == ID_SYS_CLOSE)
+                                {
+                                    DestroyWindow(hwnd);
+                                    return 0;
+                                }
+                            }
+                            if (message == WM_CLOSE)
+                            {
+                                DestroyWindow(hwnd);
+                                return 0;
+                            }
+                            return DefWindowProcW(hwnd, message, wparam, lparam);
+                        });
+    if (*state == nullptr)
+    {
+        return;
+    }
+    HWND window = *state;
+    gui_text(window, L"Системные функции", 20, 16, 480, 20);
+    gui_button(window, ID_SYS_INFO, L"Сведения о компьютере", 20, 50, 480, 34);
+    gui_button(window, ID_SYS_FILES, L"Файлы рабочих каталогов", 20, 92, 480, 34);
+    gui_button(window, ID_SYS_IMAGES, L"Изображения: осиротевшие и потерянные", 20, 134, 480, 34);
+    gui_button(window, ID_SYS_BACKUPS, L"Резервные копии", 20, 176, 480, 34);
+    gui_button(window, ID_SYS_PRINT, L"Печать талона получения", 20, 218, 480, 34);
+    gui_button(window, ID_SYS_PROCESSES, L"Процессы", 20, 260, 480, 34);
+    gui_button(window, ID_SYS_SOUND, L"Звуковые сигналы", 20, 302, 480, 34);
+    gui_button(window, ID_SYS_CLOSE, L"Закрыть", 20, 360, 480, 34);
+    gui_modal(window);
+}

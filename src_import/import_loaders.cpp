@@ -1,8 +1,4 @@
-// Назначение: загрузчики данных заказчика по видам файлов.
-// Автор: студент, 30.11.2026.
-
 #include "import.h"
-
 
 #include <filesystem>
 #include <map>
@@ -28,7 +24,7 @@ std::string lower_file_name(const std::string& path)
     }
     return utf8_lower(trim(name));
 }
-} // namespace
+}
 
 bool import_items(ImportContext& context, const XlsxSheet& sheet, std::string& error)
 {
@@ -335,7 +331,6 @@ bool import_items(ImportContext& context, const XlsxSheet& sheet, std::string& e
     return db.commit(error);
 }
 
-
 namespace
 {
 const char* kDefaultPassword = "client123";
@@ -351,7 +346,7 @@ int role_id(Db& db, const std::string& role, std::string& error)
     }
     return rows.empty() ? 0 : std::atoi(rows[0][0].c_str());
 }
-} // namespace
+}
 
 bool import_users(ImportContext& context, const XlsxSheet& sheet, std::string& error)
 {
@@ -554,7 +549,6 @@ bool import_users(ImportContext& context, const XlsxSheet& sheet, std::string& e
     return db.commit(error);
 }
 
-
 #include <set>
 
 namespace
@@ -566,7 +560,7 @@ struct PointInfo
     std::string phone;
     int import_no = 0;
 };
-} // namespace
+}
 
 bool import_pickup_points(ImportContext& context, const XlsxSheet& sheet, std::string& error)
 {
@@ -729,7 +723,6 @@ bool import_pickup_points(ImportContext& context, const XlsxSheet& sheet, std::s
     return db.commit(error);
 }
 
-
 namespace
 {
 struct ItemInfo
@@ -752,7 +745,6 @@ std::string digits_only(const std::string& text)
     return result;
 }
 
-// Адрес в заказе может быть записан без индекса: сравниваем по окончанию строки.
 int find_by_address(const std::map<std::string, int>& addresses, const std::string& address)
 {
     std::string key = norm_address(address);
@@ -780,7 +772,7 @@ int find_by_address(const std::map<std::string, int>& addresses, const std::stri
     }
     return 0;
 }
-} // namespace
+}
 
 bool import_orders(ImportContext& context, const XlsxSheet& sheet, std::string& error)
 {
@@ -1051,7 +1043,6 @@ bool import_orders(ImportContext& context, const XlsxSheet& sheet, std::string& 
 
     return db.commit(error);
 }
-
 
 bool import_devices(ImportContext& context, const XlsxSheet& sheet, std::string& error)
 {

@@ -1,11 +1,6 @@
-// Назначение: выборка каталога и справочники.
-// Автор: студент, 30.11.2026.
-
 #include "app.h"
 
 #include <windows.h>
-#include <iostream>
-
 
 namespace
 {
@@ -91,7 +86,7 @@ std::string order_clause(int sort_mode)
         return "ORDER BY i.article ASC";
     }
 }
-} // namespace
+}
 
 Item item_from_row(const std::vector<std::string>& row)
 {
@@ -185,7 +180,6 @@ bool item_load_by_article(Db& db, const std::string& article, Item& item, std::s
     return true;
 }
 
-
 bool load_refs(Db& db, const std::string& sql, std::vector<RefItem>& items, std::string& error)
 {
     Rows rows;
@@ -240,43 +234,4 @@ bool load_clients(Db& db, std::vector<RefItem>& items, std::string& error)
                      "SELECT u.id_user, u.full_name FROM app_user u JOIN role r ON r.id_role = u.id_role "
                      "WHERE r.name = N'client' ORDER BY u.full_name",
                      items, error);
-}
-
-void print_refs(const std::vector<RefItem>& items, const std::string& title)
-{
-    std::cout << "  " << title << "\n";
-    for (size_t index = 0; index < items.size(); ++index)
-    {
-        std::cout << "    " << (index + 1) << ") " << items[index].name << "\n";
-    }
-}
-
-int choose_ref(const std::vector<RefItem>& items, const std::string& title, bool allow_zero,
-               const std::string& zero_label)
-{
-    if (items.empty())
-    {
-        print_warn("Справочник пуст.");
-        return 0;
-    }
-    if (allow_zero)
-    {
-        std::cout << "  " << title << "\n";
-        std::cout << "    0) " << zero_label << "\n";
-        for (size_t index = 0; index < items.size(); ++index)
-        {
-            std::cout << "    " << (index + 1) << ") " << items[index].name << "\n";
-        }
-    }
-    else
-    {
-        print_refs(items, title);
-    }
-    int min_value = allow_zero ? 0 : 1;
-    int choice = read_int("  Номер: ", min_value, static_cast<int>(items.size()));
-    if (choice <= 0)
-    {
-        return 0;
-    }
-    return items[static_cast<size_t>(choice - 1)].id;
 }

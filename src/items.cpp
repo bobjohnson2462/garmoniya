@@ -1,13 +1,9 @@
-// Назначение: позиции каталога и изображения.
-// Автор: студент, 30.11.2026.
-
 #include "app.h"
 
 #include <windows.h>
 #include <gdiplus.h>
 #include <string>
 #include <vector>
-
 
 namespace
 {
@@ -75,7 +71,7 @@ std::vector<DbStatement> item_insert_cleanup(const Item& item)
     statements.push_back(item_delete_statement(item.id));
     return statements;
 }
-} // namespace
+}
 
 bool validate_item(const Item& item, std::string& error)
 {
@@ -242,7 +238,6 @@ bool item_delete(Db& db, int item_id, int user_id, History& history, std::string
     return true;
 }
 
-
 namespace
 {
 const int kTargetWidth = 300;
@@ -346,7 +341,7 @@ bool resize_image(const std::string& source, const std::string& target, std::str
     Gdiplus::GdiplusShutdown(token);
     return ok;
 }
-} // namespace
+}
 
 bool image_extension_ok(const std::string& path)
 {

@@ -1,6 +1,3 @@
-// Назначение: заказы, состав, остатки и отмена операций.
-// Автор: студент, 30.11.2026.
-
 #include "app.h"
 
 #include <windows.h>
@@ -9,7 +6,6 @@
 #include <set>
 #include <string>
 #include <vector>
-
 
 const char* kHeaderSelect =
     "SELECT o.id_order, o.order_number, o.id_order_status, s.name, o.id_pickup_point, p.address, o.id_customer, "
@@ -325,7 +321,6 @@ std::string order_suggest_number(Db& db)
     return "ORD-" + today_iso().substr(0, 4) + "-" + padded;
 }
 
-
 bool order_create(Db& db, Order& order, int user_id, History& history, std::string& error)
 {
     if (!validate_order(order, error))
@@ -476,7 +471,6 @@ bool order_delete(Db& db, int order_id, int user_id, History& history, std::stri
     return true;
 }
 
-
 bool run_statements(Db& db, const std::vector<DbStatement>& statements, std::string& error)
 {
     if (!db.begin(error))
@@ -497,7 +491,7 @@ bool run_statements(Db& db, const std::vector<DbStatement>& statements, std::str
             error = "шаг " + std::to_string(index + 1) + " из " + std::to_string(statements.size()) + ": " + error;
             std::string ignored;
             db.rollback(ignored);
-            // SET IDENTITY_INSERT не откатывается транзакцией, поэтому выключаем его принудительно.
+
             db.exec("SET IDENTITY_INSERT item OFF", ignored);
             db.exec("SET IDENTITY_INSERT shop_order OFF", ignored);
             return false;

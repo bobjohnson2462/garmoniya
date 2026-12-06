@@ -1,12 +1,8 @@
-// Назначение: модульные тесты бизнес-логики (деньги, даты, строки, пароли, дубли, правила импорта).
-// Автор: студент, 30.11.2026.
-
 #include <windows.h>
 
 #include "app.h"
 
 #include <iostream>
-
 
 struct TestRunner
 {
@@ -53,7 +49,6 @@ void run_security_tests(TestRunner& runner);
 void run_duplicates_tests(TestRunner& runner);
 void run_import_rules_tests(TestRunner& runner);
 
-
 void run_money_tests(TestRunner& runner)
 {
     bool ok = false;
@@ -84,7 +79,6 @@ void run_money_tests(TestRunner& runner)
     runner.check(!ok, "скидка больше 100% отклонена");
 }
 
-
 void run_dates_tests(TestRunner& runner)
 {
     std::string iso;
@@ -107,7 +101,6 @@ void run_dates_tests(TestRunner& runner)
     runner.check(stamp.size() == 19 && stamp[10] == '_', "метка времени для имени файла");
 }
 
-
 void run_text_tests(TestRunner& runner)
 {
     runner.equal_text(trim("  abc \t"), "abc", "удаление пробелов по краям");
@@ -124,7 +117,6 @@ void run_text_tests(TestRunner& runner)
 
     runner.equal_text(to_utf8(to_wide("Гитара")), "Гитара", "преобразование UTF-8 в UTF-16 и обратно");
 }
-
 
 void run_security_tests(TestRunner& runner)
 {
@@ -151,7 +143,6 @@ void run_security_tests(TestRunner& runner)
     runner.equal_text(hex_encode(bytes, sizeof(bytes)), "0aff", "шестнадцатеричное кодирование");
 }
 
-
 namespace
 {
 ClientRecord make_client(int id, const std::string& name, const std::string& phone, const std::string& email,
@@ -165,7 +156,7 @@ ClientRecord make_client(int id, const std::string& name, const std::string& pho
     client.birth_date = birth;
     return client;
 }
-} // namespace
+}
 
 void run_duplicates_tests(TestRunner& runner)
 {
@@ -228,7 +219,6 @@ void run_duplicates_tests(TestRunner& runner)
                      "регистр и буква ё не мешают совпадению ФИО");
 }
 
-
 void run_import_rules_tests(TestRunner& runner)
 {
     runner.equal_text(collapse_spaces("  Иванов   Иван "), "Иванов Иван", "схлопывание пробелов");
@@ -279,7 +269,6 @@ void run_import_rules_tests(TestRunner& runner)
     runner.check(!parse_tone_hz("5", hz), "слишком низкая тональность отклонена");
     runner.equal_int(extract_duration_ms("длительность 500 мс"), 500, "длительность сигнала из комментария");
 }
-
 
 int main()
 {

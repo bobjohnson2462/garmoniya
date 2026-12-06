@@ -1,8 +1,4 @@
-// Назначение: точка входа утилиты импорта и запись отчёта.
-// Автор: студент, 30.11.2026.
-
 #include "import.h"
-
 
 #include <windows.h>
 #include <shellapi.h>
@@ -151,7 +147,7 @@ bool make_directories(const std::string& path)
     fs::create_directories(parent, ec);
     return !ec;
 }
-} // namespace
+}
 
 int main()
 {
@@ -277,7 +273,6 @@ int main()
     return context.stats.rejected > 0 ? 2 : 0;
 }
 
-
 namespace
 {
 std::string csv_escape(const std::string& text)
@@ -303,7 +298,7 @@ std::string csv_escape(const std::string& text)
     result += "\"";
     return result;
 }
-} // namespace
+}
 
 void ImportContext::accept(bool changed)
 {

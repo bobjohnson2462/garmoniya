@@ -1,13 +1,9 @@
-// Назначение: чтение config.ini и журнал приложения.
-// Автор: студент, 30.11.2026.
-
 #include "app.h"
 
 #include <windows.h>
 #include <cstdlib>
 #include <ctime>
 #include <fstream>
-
 
 namespace
 {
@@ -29,7 +25,7 @@ bool file_exists(const std::string& path)
     std::ifstream file(path.c_str());
     return file.good();
 }
-} // namespace
+}
 
 bool Config::load(const std::string& file_name)
 {
@@ -235,5 +231,3 @@ std::string Config::path(const std::string& relative) const
     }
     return base_dir + "\\" + relative;
 }
-
-

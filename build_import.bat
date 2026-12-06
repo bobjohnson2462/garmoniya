@@ -1,5 +1,4 @@
 @echo off
-rem Сборка утилиты загрузки данных (отдельное консольное приложение, СМ-18).
 setlocal
 cd /d "%~dp0"
 if not exist build mkdir build

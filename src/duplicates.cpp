@@ -1,6 +1,3 @@
-// Назначение: поиск дублей клиентов.
-// Автор: студент, 30.11.2026.
-
 #include "app.h"
 
 #include <windows.h>
@@ -63,7 +60,7 @@ void add_reasons(const std::map<std::string, std::vector<int>>& keys, const std:
         groups[root].reasons.push_back(prefix + entry.first);
     }
 }
-} // namespace
+}
 
 std::vector<DuplicateGroup> find_duplicates(const std::vector<ClientRecord>& clients)
 {

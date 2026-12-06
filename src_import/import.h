@@ -1,12 +1,6 @@
-// Назначение: общие структуры и загрузчики утилиты импорта, чтение xlsx.
-// Автор: студент, 30.11.2026.
-
 #pragma once
 
 #include "app.h"
-// Назначение: общие структуры утилиты импорта и запись отчёта (ДН-05).
-// Автор: студент, 30.11.2026.
-
 
 #include <functional>
 #include <string>
@@ -62,9 +56,6 @@ bool write_import_report(const ImportContext& context, const std::string& kind, 
                          const std::string& rejects_path);
 bool ensure_lookup_id(Db& db, const std::string& table, const std::string& id_column, const std::string& name_column,
                       const std::string& name, int& id, std::string& error);
-// Назначение: чтение первого листа книги Excel (.xlsx) без внешних библиотек.
-// Автор: студент, 30.11.2026.
-
 
 struct XlsxSheet
 {
@@ -72,9 +63,6 @@ struct XlsxSheet
 };
 
 bool read_xlsx(const std::string& path, XlsxSheet& sheet, std::string& error);
-// Назначение: загрузчики данных заказчика по видам файлов (ДН-04, ДН-05).
-// Автор: студент, 30.11.2026.
-
 
 bool import_items(ImportContext& context, const XlsxSheet& sheet, std::string& error);
 bool import_users(ImportContext& context, const XlsxSheet& sheet, std::string& error);

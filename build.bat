@@ -3,7 +3,6 @@ setlocal
 cd /d "%~dp0"
 if not exist build mkdir build
 
-rem MSVC (cl) требует Windows SDK с заголовками UCRT (crtdbg.h).
 set "SDK_INCLUDE="
 for /d %%d in ("%ProgramFiles(x86)%\Windows Kits\10\Include\10.*") do set "SDK_INCLUDE=%%d"
 
@@ -20,7 +19,7 @@ rc /nologo /fo build\app.res src_sys\app.rc
 if errorlevel 1 goto fail
 cl /nologo /std:c++17 /EHsc /utf-8 /W4 /O2 /MT /DUNICODE /D_UNICODE /DNOMINMAX /Isrc /Isrc_sys ^
    /Fobuild\ /Febuild\garmoniya.exe src\*.cpp src_sys\*.c build\app.res ^
-   /link odbc32.lib bcrypt.lib gdi32.lib winspool.lib winmm.lib psapi.lib advapi32.lib shell32.lib gdiplus.lib ole32.lib
+   /link /SUBSYSTEM:WINDOWS user32.lib comctl32.lib comdlg32.lib odbc32.lib bcrypt.lib gdi32.lib winspool.lib winmm.lib psapi.lib advapi32.lib shell32.lib gdiplus.lib ole32.lib
 if errorlevel 1 goto fail
 echo.
 echo Сборка успешна: build\garmoniya.exe
@@ -52,9 +51,9 @@ if defined WINDRES (
 
 echo Сборка MinGW g++ (статическая, без DLL)...
 "%GPP%" -std=c++17 -O2 -Wall -Wextra -DUNICODE -D_UNICODE -DNOMINMAX ^
-    -static -static-libgcc -static-libstdc++ -Isrc -Isrc_sys ^
+    -mwindows -static -static-libgcc -static-libstdc++ -Isrc -Isrc_sys ^
     src\*.cpp build\sys.o build\app_res.o -o build\garmoniya.exe ^
-    -lodbc32 -lbcrypt -lgdi32 -lwinspool -lwinmm -lpsapi -ladvapi32 -lshell32 -lgdiplus -lole32
+    -luser32 -lcomctl32 -lcomdlg32 -lodbc32 -lbcrypt -lgdi32 -lwinspool -lwinmm -lpsapi -ladvapi32 -lshell32 -lgdiplus -lole32
 if errorlevel 1 goto fail
 echo.
 echo Сборка успешна: build\garmoniya.exe

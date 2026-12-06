@@ -1,6 +1,3 @@
-// Назначение: системный модуль, рабочие каталоги и оповещения.
-// Автор: студент, 30.11.2026.
-
 #include "app.h"
 #include "sys_api.h"
 
@@ -25,7 +22,7 @@ std::string now_text()
     std::strftime(buffer, sizeof(buffer), "%d.%m.%Y %H:%M:%S", &local);
     return buffer;
 }
-} // namespace
+}
 
 void log_init(const Config& config)
 {
@@ -56,7 +53,6 @@ std::string log_file_path()
 {
     return g_log_path;
 }
-
 
 namespace
 {
@@ -115,7 +111,7 @@ std::string print_error_text(int code)
     }
     return "Неизвестная ошибка печати.";
 }
-} // namespace
+}
 
 SysInfo platform_system_info()
 {
@@ -309,7 +305,6 @@ bool platform_terminate(unsigned long pid)
     return sys_terminate_process(pid) == 0;
 }
 
-
 std::string format_size(long long bytes)
 {
     if (bytes >= 1024LL * 1024 * 1024)
@@ -396,14 +391,13 @@ std::string relative_to_base(const std::string& base, const std::string& full)
     return full;
 }
 
-
 namespace
 {
 bool insert_row(Db& db, const std::string& sql, const Params& params, std::string& error)
 {
     return db.exec_params(sql, params, error);
 }
-} // namespace
+}
 
 std::string format_gb(long long bytes)
 {
@@ -516,7 +510,6 @@ bool space_allows(const Config& config, std::string& reason)
     return true;
 }
 
-
 namespace
 {
 bool write_device_event(Db& db, const std::string& event_name, int tone_hz, int duration_ms,
@@ -534,7 +527,7 @@ bool write_device_event(Db& db, const std::string& event_name, int tone_hz, int 
         "VALUES (SYSDATETIME(), N'аудиоустройство вывода', ?, ?, ?, ?, ?, N'приложение')",
         params, error);
 }
-} // namespace
+}
 
 std::string signal_title(Signal signal)
 {
@@ -580,19 +573,9 @@ void notify_event(Db& db, const Config& config, int user_id, Signal signal,
         platform_play_tone(frequency, duration, volume);
     }
 
-    // СМ-08: визуальное дублирование выполняется всегда, при отсутствии звука — обязательно.
-    if (signal == Signal::Error)
-    {
-        print_error(full_message);
-    }
-    else if (signal == Signal::Warning)
-    {
-        print_warn(full_message);
-    }
-    else
-    {
-        print_info(full_message);
-    }
+    UINT icon = signal == Signal::Error ? MB_ICONERROR
+                                        : (signal == Signal::Warning ? MB_ICONWARNING : MB_ICONINFORMATION);
+    MessageBoxW(nullptr, to_wide(full_message).c_str(), L"Гармония", MB_OK | icon);
 
     std::string error;
     if (!write_device_event(db, event_name, has_audio ? frequency : 0, has_audio ? duration : 0, volume,

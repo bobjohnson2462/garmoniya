@@ -1,7 +1,3 @@
-/* Назначение: системный модуль на C (WinAPI): буфер обмена, печать, файлы, процессы, звук.
- * Автор: студент, 30.11.2026.
- */
-
 #include "sys_api.h"
 
 #include <windows.h>
@@ -13,7 +9,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include <wchar.h>
-
 
 #define _CRT_SECURE_NO_WARNINGS
 
@@ -170,9 +165,7 @@ int sys_enum_printers(SysPrinter* printers, int max_count)
     return count;
 }
 
-
 #define _CRT_SECURE_NO_WARNINGS
-
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -360,9 +353,7 @@ int sys_play_tone(int frequency_hz, int duration_ms, int volume_percent)
     return SYS_OK;
 }
 
-
 #define _CRT_SECURE_NO_WARNINGS
-
 
 static void format_file_time(const FILETIME* file_time, wchar_t* buffer, int cap)
 {
@@ -585,9 +576,7 @@ int sys_rotate_log(const wchar_t* path, long long max_bytes, int keep)
     return MoveFileExW(path, new_name, MOVEFILE_REPLACE_EXISTING) ? SYS_OK : 1;
 }
 
-
 #define _CRT_SECURE_NO_WARNINGS
-
 
 static HANDLE g_instance_mutex = NULL;
 

@@ -1,5 +1,4 @@
 @echo off
-rem Сборка стенда замеров алгоритма поиска дублей (АЛ-04, АЛ-05).
 setlocal
 cd /d "%~dp0"
 if not exist build mkdir build

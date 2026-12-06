@@ -1,10 +1,6 @@
-// Назначение: вход в систему с блокировкой после неудачных попыток.
-// Автор: студент, 30.11.2026.
-
 #include "app.h"
 
 #include <windows.h>
-
 
 namespace
 {
@@ -42,7 +38,7 @@ void register_failure(Db& db, int user_id, const std::string& login, int attempt
     db.exec_params(sql, params, ignored);
     journal_add(db, user_id, "Неудачный вход", "Пользователь", login, "неверный пароль");
 }
-} // namespace
+}
 
 bool auth_login(Db& db, const std::string& login, const std::string& password, User& user, std::string& error)
 {

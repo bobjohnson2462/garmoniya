@@ -1,8 +1,4 @@
-// Назначение: чтение первого листа книги xlsx.
-// Автор: студент, 30.11.2026.
-
 #include "import.h"
-
 
 #include <windows.h>
 
@@ -277,7 +273,7 @@ bool run_tar(const std::wstring& archive, const std::wstring& target, std::strin
     }
     return true;
 }
-} // namespace
+}
 
 bool read_xlsx(const std::string& path, XlsxSheet& sheet, std::string& error)
 {

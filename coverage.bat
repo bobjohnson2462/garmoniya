@@ -1,5 +1,4 @@
 @echo off
-rem Measure line coverage of business logic with gcov (IS-02).
 setlocal
 cd /d "%~dp0"
 

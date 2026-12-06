@@ -4,6 +4,8 @@
 #include <fstream>
 #include <map>
 #include <memory>
+#include <mutex>
+#include <thread>
 
 namespace
 {
@@ -649,6 +651,8 @@ enum
     ID_PRINT_CLOSE
 };
 
+const UINT kPrintDone = WM_APP + 21;
+
 struct PrintState
 {
     HWND window = nullptr;
@@ -656,9 +660,17 @@ struct PrintState
     HWND preview = nullptr;
     HWND printer = nullptr;
     HWND result = nullptr;
+    HWND run_button = nullptr;
     Order order;
     std::vector<std::string> lines;
     bool loaded = false;
+    bool busy = false;
+    bool ok = false;
+    bool pdf = false;
+    std::string target;
+    std::string order_number;
+    std::string error;
+    std::mutex guard;
 };
 
 void print_find(PrintState& state)
@@ -701,55 +713,108 @@ void print_find(PrintState& state)
     gui_set_text(state.result, L"Заказ " + to_wide(order.number) + L" готов к печати.");
 }
 
-void print_run(PrintState& state)
+void print_run(const std::shared_ptr<PrintState>& state)
 {
-    if (!state.loaded)
+    if (!state->loaded)
     {
-        gui_warn(state.window, "Сначала найдите заказ.");
+        gui_warn(state->window, "Сначала найдите заказ.");
+        return;
+    }
+    if (state->busy)
+    {
         return;
     }
     std::string reason;
     if (!space_allows(app().config, reason))
     {
-        gui_warn(state.window, reason);
+        gui_warn(state->window, reason);
         return;
     }
-    int index = gui_combo_data(state.printer);
-    std::string document = "Талон заказа " + state.order.number;
-    std::string error;
-    if (index < 0)
+    int index = gui_combo_data(state->printer);
+    std::string document = "Талон заказа " + state->order.number;
+    bool pdf = index < 0;
+    std::string target;
+    if (pdf)
     {
-        std::string path = app().config.export_dir + "\\receipt_" + state.order.number + "_" + timestamp_for_file() +
-                           ".pdf";
-        if (platform_print_pdf(document, app().config.path(path), state.lines, error))
-        {
-            journal_add(*app().db, app().user.id, "Печать", "Заказ", state.order.number, "PDF: " + path);
-            log_write("Талон заказа " + state.order.number + " сохранён в PDF: " + path);
-            gui_set_text(state.result, L"PDF сохранён: " + to_wide(path));
-        }
-        else
-        {
-            gui_error(state.window, "Не удалось напечатать PDF: " + error);
-        }
-        return;
-    }
-
-    std::vector<PrinterEntry> printers = platform_printers();
-    if (index >= static_cast<int>(printers.size()))
-    {
-        gui_error(state.window, "Принтер не найден.");
-        return;
-    }
-    std::string printer = printers[static_cast<size_t>(index)].name;
-    if (platform_print(printer, document, state.lines, error))
-    {
-        journal_add(*app().db, app().user.id, "Печать", "Заказ", state.order.number, "Принтер: " + printer);
-        log_write("Талон заказа " + state.order.number + " отправлен на принтер " + printer);
-        gui_set_text(state.result, L"Документ отправлен на печать: " + to_wide(printer));
+        target = app().config.export_dir + "\\receipt_" + state->order.number + "_" + timestamp_for_file() + ".pdf";
     }
     else
     {
-        gui_error(state.window, "Ошибка печати: " + error);
+        std::vector<PrinterEntry> printers = platform_printers();
+        if (index >= static_cast<int>(printers.size()))
+        {
+            gui_error(state->window, "Принтер не найден.");
+            return;
+        }
+        target = printers[static_cast<size_t>(index)].name;
+    }
+
+    state->busy = true;
+    state->ok = false;
+    state->pdf = pdf;
+    state->target = target;
+    state->order_number = state->order.number;
+    state->error.clear();
+    if (state->run_button)
+    {
+        EnableWindow(state->run_button, FALSE);
+    }
+    gui_set_text(state->result, pdf ? L"Сохраняется PDF..." : L"Отправка на печать...");
+
+    std::vector<std::string> lines = state->lines;
+    std::string path = app().config.path(target);
+    std::thread([state, pdf, target, document, lines, path]()
+                {
+                    std::string error;
+                    bool ok = pdf ? platform_print_pdf(document, path, lines, error)
+                                  : platform_print(target, document, lines, error);
+                    {
+                        std::lock_guard<std::mutex> lock(state->guard);
+                        state->ok = ok;
+                        state->error = error;
+                    }
+                    PostMessageW(state->window, kPrintDone, 0, 0);
+                })
+        .detach();
+}
+
+void print_done(const std::shared_ptr<PrintState>& state)
+{
+    bool ok = false;
+    bool pdf = false;
+    std::string target;
+    std::string order_number;
+    std::string error;
+    {
+        std::lock_guard<std::mutex> lock(state->guard);
+        ok = state->ok;
+        pdf = state->pdf;
+        target = state->target;
+        order_number = state->order_number;
+        error = state->error;
+        state->busy = false;
+    }
+    if (state->run_button)
+    {
+        EnableWindow(state->run_button, TRUE);
+    }
+    if (!ok)
+    {
+        gui_set_text(state->result, L"");
+        gui_error(state->window, (pdf ? "Не удалось сохранить PDF: " : "Ошибка печати: ") + error);
+        return;
+    }
+    if (pdf)
+    {
+        journal_add(*app().db, app().user.id, "Печать", "Заказ", order_number, "PDF: " + target);
+        log_write("Талон заказа " + order_number + " сохранён в PDF: " + target);
+        gui_set_text(state->result, L"PDF сохранён: " + to_wide(target));
+    }
+    else
+    {
+        journal_add(*app().db, app().user.id, "Печать", "Заказ", order_number, "Принтер: " + target);
+        log_write("Талон заказа " + order_number + " отправлен на принтер " + target);
+        gui_set_text(state->result, L"Документ отправлен на печать: " + to_wide(target));
     }
 }
 
@@ -759,6 +824,11 @@ void print_window(HWND owner)
     state->window = gui_window(gui_screen_title(L"Печать талона получения"), 780, 600,
                                [state](HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam) -> LRESULT
                                {
+                                   if (message == kPrintDone)
+                                   {
+                                       print_done(state);
+                                       return 0;
+                                   }
                                    if (message == WM_COMMAND)
                                    {
                                        int id = LOWORD(wparam);
@@ -769,17 +839,27 @@ void print_window(HWND owner)
                                        }
                                        if (id == ID_PRINT_RUN)
                                        {
-                                           print_run(*state);
+                                           print_run(state);
                                            return 0;
                                        }
                                        if (id == ID_PRINT_CLOSE)
                                        {
+                                           if (state->busy)
+                                           {
+                                               gui_warn(hwnd, "Дождитесь завершения печати.");
+                                               return 0;
+                                           }
                                            DestroyWindow(hwnd);
                                            return 0;
                                        }
                                    }
                                    if (message == WM_CLOSE)
                                    {
+                                       if (state->busy)
+                                       {
+                                           gui_warn(hwnd, "Дождитесь завершения печати.");
+                                           return 0;
+                                       }
                                        DestroyWindow(hwnd);
                                        return 0;
                                    }
@@ -798,7 +878,7 @@ void print_window(HWND owner)
                               ES_MULTILINE | ES_READONLY | WS_VSCROLL | ES_AUTOVSCROLL);
     gui_text(state->window, L"Устройство:", 20, 424, 100, 20);
     state->printer = gui_combo(state->window, ID_PRINT_PRINTER, 125, 420, 470, 300);
-    gui_button(state->window, ID_PRINT_RUN, L"Печать", 610, 418, 150, 32);
+    state->run_button = gui_button(state->window, ID_PRINT_RUN, L"Печать", 610, 418, 150, 32);
     state->result = gui_text(state->window, L"", 20, 470, 740, 20);
     gui_modal(state->window);
 }

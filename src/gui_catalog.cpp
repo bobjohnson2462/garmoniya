@@ -1,11 +1,16 @@
 #include "gui.h"
 
+#include <gdiplus.h>
+#include <algorithm>
 #include <fstream>
 #include <memory>
 
 namespace
 {
 const int kPageSize = 10;
+const int kCardHeight = 120;
+const int kCardGap = 8;
+const wchar_t* kCardClass = L"GarmoniyaCardPanel";
 
 enum
 {
@@ -13,7 +18,6 @@ enum
     ID_SUPPLIER,
     ID_DISCOUNT,
     ID_SORT,
-    ID_FIND,
     ID_RESET,
     ID_LIST,
     ID_INFO,
@@ -30,15 +34,420 @@ struct CatalogState
     HWND supplier = nullptr;
     HWND discount = nullptr;
     HWND sort = nullptr;
-    HWND list = nullptr;
+    HWND cards = nullptr;
     HWND info = nullptr;
     HWND prev = nullptr;
     HWND next = nullptr;
     std::vector<RefItem> suppliers;
+    std::vector<Item> items;
+    std::vector<HBITMAP> images;
     CatalogFilter filter;
     int page = 0;
+    int selected = -1;
+    int scroll = 0;
     bool can_filter = false;
 };
+
+HFONT card_font(bool bold)
+{
+    static HFONT normal = CreateFontW(-15, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
+                                      OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
+                                      DEFAULT_PITCH | FF_DONTCARE, L"Calibri");
+    static HFONT bold_font = CreateFontW(-17, 0, 0, 0, FW_BOLD, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
+                                         OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
+                                         DEFAULT_PITCH | FF_DONTCARE, L"Calibri");
+    return bold ? bold_font : normal;
+}
+
+void draw_text(HDC dc, HFONT font, COLORREF color, const std::wstring& text, RECT rect, UINT flags)
+{
+    HGDIOBJ old = SelectObject(dc, font);
+    SetTextColor(dc, color);
+    SetBkMode(dc, TRANSPARENT);
+    DrawTextW(dc, text.c_str(), static_cast<int>(text.size()), &rect, flags);
+    SelectObject(dc, old);
+}
+
+void free_images(CatalogState& state)
+{
+    for (HBITMAP image : state.images)
+    {
+        if (image != nullptr)
+        {
+            DeleteObject(image);
+        }
+    }
+    state.images.clear();
+}
+
+std::string placeholder_image()
+{
+    return app().config.base_dir + "\\data\\picture.png";
+}
+
+void load_images(CatalogState& state)
+{
+    free_images(state);
+    Gdiplus::GdiplusStartupInput input;
+    ULONG_PTR token = 0;
+    Gdiplus::GdiplusStartup(&token, &input, nullptr);
+    std::string stub = placeholder_image();
+    for (const auto& item : state.items)
+    {
+        std::string path = item.image_path.empty() ? stub : image_full_path(app().config, item.image_path);
+        HBITMAP image = nullptr;
+        Gdiplus::Bitmap source(to_wide(path).c_str());
+        if (source.GetLastStatus() == Gdiplus::Ok)
+        {
+            source.GetHBITMAP(Gdiplus::Color(255, 255, 255), &image);
+        }
+        if (image == nullptr && path != stub)
+        {
+            Gdiplus::Bitmap fallback(to_wide(stub).c_str());
+            if (fallback.GetLastStatus() == Gdiplus::Ok)
+            {
+                fallback.GetHBITMAP(Gdiplus::Color(255, 255, 255), &image);
+            }
+        }
+        state.images.push_back(image);
+    }
+    Gdiplus::GdiplusShutdown(token);
+}
+
+void draw_card(HDC dc, const Item& item, HBITMAP image, int left, int top, int width, bool selected)
+{
+    bool big_discount = item.discount_hundredths > 2500;
+    bool out_of_stock = item.stock_qty <= 0;
+    COLORREF background = RGB(0xED, 0xE5, 0xE0);
+    if (big_discount)
+    {
+        background = RGB(0x48, 0xA9, 0x99);
+    }
+    else if (out_of_stock)
+    {
+        background = RGB(0xB5, 0xDE, 0xF2);
+    }
+
+    RECT card = {left, top, left + width, top + kCardHeight};
+    HBRUSH brush = CreateSolidBrush(background);
+    FillRect(dc, &card, brush);
+    DeleteObject(brush);
+
+    HPEN border = CreatePen(PS_SOLID, selected ? 2 : 1, selected ? RGB(0x6E, 0x2C, 0x00) : RGB(0x9A, 0x8C, 0x82));
+    HGDIOBJ old_pen = SelectObject(dc, border);
+    HGDIOBJ old_brush = SelectObject(dc, GetStockObject(NULL_BRUSH));
+    Rectangle(dc, card.left, card.top, card.right, card.bottom);
+    SelectObject(dc, old_brush);
+    SelectObject(dc, old_pen);
+    DeleteObject(border);
+
+    RECT photo = {left + 12, top + 16, left + 144, top + 104};
+    HBRUSH white = CreateSolidBrush(RGB(255, 255, 255));
+    FillRect(dc, &photo, white);
+    DeleteObject(white);
+    if (image != nullptr)
+    {
+        BITMAP info;
+        GetObjectW(image, sizeof(info), &info);
+        HDC memory = CreateCompatibleDC(dc);
+        HGDIOBJ old_image = SelectObject(memory, image);
+        SetStretchBltMode(dc, HALFTONE);
+        StretchBlt(dc, photo.left, photo.top, photo.right - photo.left, photo.bottom - photo.top, memory, 0, 0,
+                   info.bmWidth, info.bmHeight, SRCCOPY);
+        SelectObject(memory, old_image);
+        DeleteDC(memory);
+    }
+    else
+    {
+        draw_text(dc, card_font(false), RGB(0x60, 0x60, 0x60), L"picture.png", photo,
+                  DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    }
+    FrameRect(dc, &photo, static_cast<HBRUSH>(GetStockObject(GRAY_BRUSH)));
+
+    int info_left = left + 156;
+    int info_right = left + width - 200;
+    int y = top + 10;
+    std::wstring title = to_wide(item.category) + L" | " + to_wide(item.name);
+    RECT line = {info_left, y, info_right, y + 22};
+    draw_text(dc, card_font(true), RGB(0x1A, 0x1A, 0x1A), title, line, DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
+    y += 24;
+
+    std::wstring description = item.description.empty() ? L"Описание не заполнено" : to_wide(item.description);
+    line = {info_left, y, info_right, y + 18};
+    draw_text(dc, card_font(false), RGB(0x3A, 0x3A, 0x3A), description, line, DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
+    y += 20;
+
+    line = {info_left, y, info_right, y + 18};
+    draw_text(dc, card_font(false), RGB(0x1A, 0x1A, 0x1A), L"Производитель: " + to_wide(item.manufacturer), line,
+              DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
+    y += 18;
+
+    line = {info_left, y, info_right, y + 18};
+    draw_text(dc, card_font(false), RGB(0x1A, 0x1A, 0x1A), L"Поставщик: " + to_wide(item.supplier), line,
+              DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
+    y += 20;
+
+    int x = info_left;
+    if (item.discount_hundredths > 0)
+    {
+        std::wstring old_price = to_wide(format_money(item.price_cents));
+        draw_text(dc, card_font(false), RGB(0xC0, 0x39, 0x2B), old_price, {x, y, x + 220, y + 20},
+                  DT_LEFT | DT_SINGLELINE);
+        SIZE size = {0, 0};
+        HGDIOBJ old = SelectObject(dc, card_font(false));
+        GetTextExtentPoint32W(dc, old_price.c_str(), static_cast<int>(old_price.size()), &size);
+        SelectObject(dc, old);
+        HPEN strike = CreatePen(PS_SOLID, 1, RGB(0xC0, 0x39, 0x2B));
+        HGDIOBJ old_strike = SelectObject(dc, strike);
+        MoveToEx(dc, x, y + size.cy / 2, nullptr);
+        LineTo(dc, x + size.cx, y + size.cy / 2);
+        SelectObject(dc, old_strike);
+        DeleteObject(strike);
+        x += size.cx + 12;
+    }
+    long long shown_price = final_price(item.price_cents, item.discount_hundredths);
+    draw_text(dc, card_font(true), RGB(0x1A, 0x1A, 0x1A), to_wide(format_money(shown_price)),
+              {x, y, x + 220, y + 20}, DT_LEFT | DT_SINGLELINE);
+
+    std::wstring stock = L"Остаток: " + std::to_wstring(item.stock_qty) + L" " + to_wide(item.unit);
+    draw_text(dc, card_font(false), RGB(0x1A, 0x1A, 0x1A), stock, {info_right - 220, y, info_right, y + 20},
+              DT_RIGHT | DT_SINGLELINE);
+
+    int discount_left = left + width - 190;
+    HPEN separator = CreatePen(PS_SOLID, 1, RGB(0x9A, 0x8C, 0x82));
+    HGDIOBJ old_separator = SelectObject(dc, separator);
+    MoveToEx(dc, discount_left - 10, top + 12, nullptr);
+    LineTo(dc, discount_left - 10, top + kCardHeight - 12);
+    SelectObject(dc, old_separator);
+    DeleteObject(separator);
+
+    draw_text(dc, card_font(false), RGB(0x1A, 0x1A, 0x1A), L"Скидка",
+              {discount_left, top + 10, left + width - 12, top + 28}, DT_CENTER | DT_SINGLELINE);
+    draw_text(dc, card_font(true), RGB(0x1A, 0x1A, 0x1A), to_wide(format_percent(item.discount_hundredths)),
+              {discount_left, top + 32, left + width - 12, top + 60}, DT_CENTER | DT_SINGLELINE);
+
+    int mark_y = top + kCardHeight - 42;
+    if (big_discount)
+    {
+        draw_text(dc, card_font(false), RGB(0x1A, 0x1A, 0x1A), L"скидка выше 25%",
+                  {discount_left, mark_y, left + width - 12, mark_y + 16}, DT_CENTER | DT_SINGLELINE);
+        mark_y += 16;
+    }
+    if (out_of_stock)
+    {
+        draw_text(dc, card_font(false), RGB(0xC0, 0x39, 0x2B), L"нет на складе",
+                  {discount_left, mark_y, left + width - 12, mark_y + 16}, DT_CENTER | DT_SINGLELINE);
+    }
+}
+
+void paint_cards(HDC dc, RECT area, const CatalogState& state)
+{
+    HBRUSH background = CreateSolidBrush(RGB(255, 255, 255));
+    FillRect(dc, &area, background);
+    DeleteObject(background);
+    int top = 8 - state.scroll;
+    for (size_t index = 0; index < state.items.size(); ++index)
+    {
+        int card_top = top + static_cast<int>(index) * (kCardHeight + kCardGap);
+        if (card_top + kCardHeight <= 0 || card_top >= area.bottom)
+        {
+            continue;
+        }
+        HBITMAP image = index < state.images.size() ? state.images[index] : nullptr;
+        draw_card(dc, state.items[index], image, 8, card_top, area.right - 28,
+                  static_cast<int>(index) == state.selected);
+    }
+}
+
+LRESULT CALLBACK card_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam)
+{
+    auto* state = reinterpret_cast<CatalogState*>(GetWindowLongPtrW(window, GWLP_USERDATA));
+    switch (message)
+    {
+    case WM_ERASEBKGND:
+        return 1;
+    case WM_PAINT:
+    {
+        PAINTSTRUCT paint;
+        HDC dc = BeginPaint(window, &paint);
+        RECT area;
+        GetClientRect(window, &area);
+        if (state != nullptr)
+        {
+            paint_cards(dc, area, *state);
+        }
+        EndPaint(window, &paint);
+        return 0;
+    }
+    case WM_PRINTCLIENT:
+    {
+        RECT area;
+        GetClientRect(window, &area);
+        if (state != nullptr)
+        {
+            paint_cards(reinterpret_cast<HDC>(wparam), area, *state);
+        }
+        return 0;
+    }
+    case WM_LBUTTONDOWN:
+    {
+        if (state == nullptr)
+        {
+            break;
+        }
+        int y = static_cast<short>(HIWORD(lparam)) + state->scroll - 8;
+        int index = y < 0 ? -1 : y / (kCardHeight + kCardGap);
+        if (index >= 0 && index < static_cast<int>(state->items.size()))
+        {
+            state->selected = index;
+            SetFocus(window);
+            InvalidateRect(window, nullptr, FALSE);
+        }
+        return 0;
+    }
+    case WM_LBUTTONDBLCLK:
+        if (state != nullptr)
+        {
+            SendMessageW(GetParent(window), WM_COMMAND, MAKEWPARAM(ID_DETAILS, 0), 0);
+        }
+        return 0;
+    case WM_MOUSEWHEEL:
+    {
+        if (state == nullptr)
+        {
+            break;
+        }
+        RECT area;
+        GetClientRect(window, &area);
+        int content = 16 + static_cast<int>(state->items.size()) * (kCardHeight + kCardGap);
+        int limit = content > area.bottom ? content - area.bottom : 0;
+        state->scroll -= (GET_WHEEL_DELTA_WPARAM(wparam) / WHEEL_DELTA) * 60;
+        if (state->scroll < 0)
+        {
+            state->scroll = 0;
+        }
+        if (state->scroll > limit)
+        {
+            state->scroll = limit;
+        }
+        SetScrollPos(window, SB_VERT, state->scroll, TRUE);
+        InvalidateRect(window, nullptr, FALSE);
+        return 0;
+    }
+    case WM_VSCROLL:
+    {
+        if (state == nullptr)
+        {
+            break;
+        }
+        RECT area;
+        GetClientRect(window, &area);
+        int content = 16 + static_cast<int>(state->items.size()) * (kCardHeight + kCardGap);
+        int limit = content > area.bottom ? content - area.bottom : 0;
+        int position = state->scroll;
+        switch (LOWORD(wparam))
+        {
+        case SB_LINEUP:
+            position -= 40;
+            break;
+        case SB_LINEDOWN:
+            position += 40;
+            break;
+        case SB_PAGEUP:
+            position -= area.bottom;
+            break;
+        case SB_PAGEDOWN:
+            position += area.bottom;
+            break;
+        case SB_THUMBTRACK:
+        case SB_THUMBPOSITION:
+            position = HIWORD(wparam);
+            break;
+        }
+        if (position < 0)
+        {
+            position = 0;
+        }
+        if (position > limit)
+        {
+            position = limit;
+        }
+        state->scroll = position;
+        SetScrollPos(window, SB_VERT, position, TRUE);
+        InvalidateRect(window, nullptr, FALSE);
+        return 0;
+    }
+    case WM_KEYDOWN:
+        if (state != nullptr)
+        {
+            if (wparam == VK_DOWN || wparam == VK_UP)
+            {
+                int next = state->selected + (wparam == VK_DOWN ? 1 : -1);
+                if (next >= 0 && next < static_cast<int>(state->items.size()))
+                {
+                    state->selected = next;
+                    InvalidateRect(window, nullptr, FALSE);
+                }
+                return 0;
+            }
+            if (wparam == VK_RETURN)
+            {
+                SendMessageW(GetParent(window), WM_COMMAND, MAKEWPARAM(ID_DETAILS, 0), 0);
+                return 0;
+            }
+        }
+        break;
+    case WM_DESTROY:
+        if (state != nullptr)
+        {
+            free_images(*state);
+        }
+        return 0;
+    }
+    return DefWindowProcW(window, message, wparam, lparam);
+}
+
+HWND card_panel(HWND parent, int id, int x, int y, int width, int height, CatalogState* state)
+{
+    static bool registered = false;
+    HINSTANCE instance = GetModuleHandleW(nullptr);
+    if (!registered)
+    {
+        WNDCLASSEXW info = {};
+        info.cbSize = sizeof(info);
+        info.style = CS_DBLCLKS;
+        info.lpfnWndProc = card_proc;
+        info.hInstance = instance;
+        info.hCursor = LoadCursorW(nullptr, IDC_HAND);
+        info.hbrBackground = reinterpret_cast<HBRUSH>(COLOR_WINDOW + 1);
+        info.lpszClassName = kCardClass;
+        RegisterClassExW(&info);
+        registered = true;
+    }
+    HWND panel = CreateWindowExW(WS_EX_CLIENTEDGE, kCardClass, L"", WS_CHILD | WS_VISIBLE | WS_VSCROLL | WS_TABSTOP,
+                                 x, y, width, height, parent, reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)),
+                                 instance, nullptr);
+    if (panel != nullptr)
+    {
+        SetWindowLongPtrW(panel, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(state));
+    }
+    return panel;
+}
+
+void card_update_scroll(HWND panel, const CatalogState& state)
+{
+    RECT area;
+    GetClientRect(panel, &area);
+    int content = 16 + static_cast<int>(state.items.size()) * (kCardHeight + kCardGap);
+    SCROLLINFO info = {};
+    info.cbSize = sizeof(info);
+    info.fMask = SIF_RANGE | SIF_PAGE | SIF_POS;
+    info.nMin = 0;
+    info.nMax = content > 0 ? content - 1 : 0;
+    info.nPage = static_cast<UINT>(area.bottom);
+    info.nPos = state.scroll;
+    SetScrollInfo(panel, SB_VERT, &info, TRUE);
+}
 
 void catalog_refresh(CatalogState& state)
 {
@@ -63,26 +472,12 @@ void catalog_refresh(CatalogState& state)
         }
     }
 
-    gui_list_clear(state.list);
-    int number = state.page * state.filter.limit + 1;
-    for (const auto& item : items)
-    {
-        long long price = final_price(item.price_cents, item.discount_hundredths);
-        std::wstring status;
-        if (item.stock_qty == 0)
-        {
-            status = L"нет на складе";
-        }
-        else if (item.discount_hundredths > 2500)
-        {
-            status = L"скидка выше 25%";
-        }
-        gui_list_add(state.list,
-                     {std::to_wstring(number++), to_wide(item.article), to_wide(item.category), to_wide(item.name),
-                      to_wide(item.manufacturer), to_wide(item.supplier), to_wide(format_money(price)),
-                      to_wide(format_percent(item.discount_hundredths)), std::to_wstring(item.stock_qty), status},
-                     item.id);
-    }
+    state.items = items;
+    load_images(state);
+    state.selected = -1;
+    state.scroll = 0;
+    card_update_scroll(state.cards, state);
+    InvalidateRect(state.cards, nullptr, TRUE);
     gui_set_text(state.info, L"Страница " + std::to_wstring(state.page + 1) + L" из " + std::to_wstring(pages) +
                                  L", всего позиций: " + std::to_wstring(total));
     EnableWindow(state.prev, state.page > 0);
@@ -91,12 +486,12 @@ void catalog_refresh(CatalogState& state)
 
 void catalog_details(CatalogState& state)
 {
-    int id = static_cast<int>(gui_list_selected_data(state.list));
-    if (id <= 0)
+    if (state.selected < 0 || state.selected >= static_cast<int>(state.items.size()))
     {
-        gui_warn(state.window, "Выберите позицию в списке.");
+        gui_warn(state.window, "Выберите карточку позиции.");
         return;
     }
+    int id = state.items[static_cast<size_t>(state.selected)].id;
     Item item;
     std::string error;
     if (!item_load(*app().db, id, item, error))
@@ -150,6 +545,8 @@ struct ItemForm
     HWND stock = nullptr;
     HWND discount = nullptr;
     HWND image = nullptr;
+    HWND hint = nullptr;
+    HWND error_field = nullptr;
     Item item;
     std::vector<RefItem> categories;
     std::vector<RefItem> manufacturers;
@@ -174,6 +571,17 @@ void image_display(ItemForm& state)
     }
 }
 
+void form_error(ItemForm& state, HWND field, const std::string& text)
+{
+    state.error_field = field;
+    gui_set_text(state.hint, to_wide(text));
+    if (field != nullptr)
+    {
+        SetFocus(field);
+    }
+    InvalidateRect(state.window, nullptr, TRUE);
+}
+
 std::string read_file_bytes(const std::string& path)
 {
     std::ifstream file(path, std::ios::binary);
@@ -186,6 +594,8 @@ std::string read_file_bytes(const std::string& path)
 
 void item_save(ItemForm& state)
 {
+    state.error_field = nullptr;
+    gui_set_text(state.hint, L"");
     Item updated = state.item;
     updated.article = trim(to_utf8(gui_text_of(state.article)));
     updated.name = trim(to_utf8(gui_text_of(state.name)));
@@ -199,21 +609,21 @@ void item_save(ItemForm& state)
     updated.price_cents = parse_money(to_utf8(gui_text_of(state.price)), ok);
     if (!ok)
     {
-        gui_warn(state.window, "Неверная цена. Пример: 18990.50");
+        form_error(state, state.price, "Неверная цена. Пример: 18990.50");
         return;
     }
     int stock = 0;
     std::wstring stock_text = gui_text_of(state.stock);
     if (stock_text.empty() || stock_text.size() > 6)
     {
-        gui_warn(state.window, "Укажите количество на складе (целое число).");
+        form_error(state, state.stock, "Укажите количество на складе (целое число).");
         return;
     }
     for (wchar_t ch : stock_text)
     {
         if (ch < L'0' || ch > L'9')
         {
-            gui_warn(state.window, "Количество на складе — целое число.");
+            form_error(state, state.stock, "Количество на складе — целое число.");
             return;
         }
     }
@@ -222,7 +632,7 @@ void item_save(ItemForm& state)
     int discount = parse_percent(to_utf8(gui_text_of(state.discount)), ok);
     if (!ok)
     {
-        gui_warn(state.window, "Скидка должна быть числом от 0 до 100.");
+        form_error(state, state.discount, "Скидка должна быть числом от 0 до 100.");
         return;
     }
     updated.discount_hundredths = discount;
@@ -230,7 +640,7 @@ void item_save(ItemForm& state)
     std::string error;
     if (!validate_item(updated, error))
     {
-        gui_error(state.window, error);
+        form_error(state, state.article, error);
         return;
     }
 
@@ -246,7 +656,7 @@ void item_save(ItemForm& state)
             std::string image_error;
             if (!image_upload(app().config, state.new_image, stored, image_error))
             {
-                gui_error(state.window, image_error);
+                form_error(state, nullptr, image_error);
                 return;
             }
             updated.image_path = stored;
@@ -348,6 +758,39 @@ bool item_form(Item& item, bool is_new, HWND owner)
                                            return 0;
                                        }
                                    }
+                                   if (message == WM_CTLCOLORSTATIC)
+                                   {
+                                       HWND control = reinterpret_cast<HWND>(lparam);
+                                       if (control == state->hint)
+                                       {
+                                           HDC dc = reinterpret_cast<HDC>(wparam);
+                                           SetTextColor(dc, RGB(0xC0, 0x39, 0x2B));
+                                           SetBkColor(dc, RGB(255, 255, 255));
+                                           return reinterpret_cast<LRESULT>(GetStockObject(WHITE_BRUSH));
+                                       }
+                                   }
+                                   if (message == WM_PAINT)
+                                   {
+                                       PAINTSTRUCT paint;
+                                       HDC dc = BeginPaint(window, &paint);
+                                       if (state->error_field != nullptr)
+                                       {
+                                           RECT field;
+                                           GetWindowRect(state->error_field, &field);
+                                           MapWindowPoints(HWND_DESKTOP, window,
+                                                           reinterpret_cast<POINT*>(&field), 2);
+                                           HPEN pen = CreatePen(PS_SOLID, 2, RGB(0xC0, 0x39, 0x2B));
+                                           HGDIOBJ old_pen = SelectObject(dc, pen);
+                                           HGDIOBJ old_brush = SelectObject(dc, GetStockObject(NULL_BRUSH));
+                                           Rectangle(dc, field.left - 2, field.top - 2, field.right + 2,
+                                                     field.bottom + 2);
+                                           SelectObject(dc, old_brush);
+                                           SelectObject(dc, old_pen);
+                                           DeleteObject(pen);
+                                       }
+                                       EndPaint(window, &paint);
+                                       return 0;
+                                   }
                                    if (message == WM_CLOSE)
                                    {
                                        DestroyWindow(window);
@@ -401,6 +844,12 @@ bool item_form(Item& item, bool is_new, HWND owner)
     gui_button(state->window, 1001, L"Обзор...", 470, 334, 90, 28);
     gui_button(state->window, 1002, L"Убрать", 568, 334, 52, 28);
 
+    state->hint = gui_text(state->window, L"", 20, 372, 600, 20);
+    if (!is_new)
+    {
+        gui_text(state->window, L"Идентификатор: " + std::to_wstring(item.id) + L" (только чтение)", 140, 2,
+                 480, 16);
+    }
     gui_button(state->window, IDOK, L"Сохранить", 320, 400, 140, 32, true);
     gui_button(state->window, IDCANCEL, L"Отмена", 470, 400, 150, 32);
     gui_focus(state->article);
@@ -500,7 +949,12 @@ void gui_catalog()
                                    if (message == WM_COMMAND)
                                    {
                                        int id = LOWORD(wparam);
-                                       if (id == ID_FIND && state->can_filter)
+                                       int code = HIWORD(wparam);
+                                       bool live = (id == ID_SEARCH && code == EN_CHANGE) ||
+                                                   (id == ID_SUPPLIER && code == CBN_SELCHANGE) ||
+                                                   (id == ID_DISCOUNT && code == CBN_SELCHANGE) ||
+                                                   (id == ID_SORT && code == CBN_SELCHANGE);
+                                       if (live && state->can_filter)
                                        {
                                            state->filter.search = gui_utf8_of(state->search);
                                            state->filter.supplier_id = gui_combo_data(state->supplier);
@@ -545,15 +999,6 @@ void gui_catalog()
                                            return 0;
                                        }
                                    }
-                                   if (message == WM_NOTIFY)
-                                   {
-                                       NMHDR* header = reinterpret_cast<NMHDR*>(lparam);
-                                       if (header->idFrom == ID_LIST && header->code == NM_DBLCLK)
-                                       {
-                                           catalog_details(*state);
-                                           return 0;
-                                       }
-                                   }
                                    if (message == WM_CLOSE)
                                    {
                                        DestroyWindow(window);
@@ -568,8 +1013,8 @@ void gui_catalog()
 
     gui_text(state->window, L"Поиск:", 20, 18, 60, 20);
     state->search = gui_edit(state->window, ID_SEARCH, L"", 80, 14, 260, 26);
-    gui_text(state->window, L"Поставщик:", 355, 18, 70, 20);
-    state->supplier = gui_combo(state->window, ID_SUPPLIER, 430, 14, 200, 250);
+    gui_text(state->window, L"Поставщик:", 355, 18, 80, 20);
+    state->supplier = gui_combo(state->window, ID_SUPPLIER, 440, 14, 180, 250);
     gui_combo_fill(state->supplier, state->suppliers, L"Все поставщики");
 
     gui_text(state->window, L"Скидка:", 20, 54, 60, 20);
@@ -579,8 +1024,8 @@ void gui_catalog()
     gui_combo_add(state->discount, L"Выше порога 25%", 2);
     SendMessageW(state->discount, CB_SETCURSEL, 0, 0);
 
-    gui_text(state->window, L"Сортировка:", 280, 54, 80, 20);
-    state->sort = gui_combo(state->window, ID_SORT, 360, 50, 220, 200);
+    gui_text(state->window, L"Сортировка:", 280, 54, 95, 20);
+    state->sort = gui_combo(state->window, ID_SORT, 380, 50, 210, 200);
     gui_combo_add(state->sort, L"По артикулу", 0);
     gui_combo_add(state->sort, L"Остаток по возрастанию", 1);
     gui_combo_add(state->sort, L"Остаток по убыванию", 2);
@@ -588,36 +1033,24 @@ void gui_catalog()
     gui_combo_add(state->sort, L"Скидка по убыванию", 4);
     SendMessageW(state->sort, CB_SETCURSEL, 0, 0);
 
-    gui_button(state->window, ID_FIND, L"Найти", 600, 48, 100, 30);
-    gui_button(state->window, ID_RESET, L"Сбросить", 710, 48, 110, 30);
+    gui_button(state->window, ID_RESET, L"Сбросить", 630, 48, 110, 30);
     if (!can_filter)
     {
         EnableWindow(state->search, FALSE);
         EnableWindow(state->supplier, FALSE);
         EnableWindow(state->discount, FALSE);
         EnableWindow(state->sort, FALSE);
-        EnableWindow(GetDlgItem(state->window, ID_FIND), FALSE);
         EnableWindow(GetDlgItem(state->window, ID_RESET), FALSE);
         gui_text(state->window, L"Поиск, фильтры и сортировка доступны менеджеру и администратору.", 20, 88, 700, 20);
     }
 
-    state->list = gui_list(state->window, ID_LIST, 20, can_filter ? 90 : 114, 1040, can_filter ? 460 : 436);
-    gui_list_columns(state->list,
-                     {{L"№", 45},
-                      {L"Артикул", 90},
-                      {L"Категория", 120},
-                      {L"Наименование", 220},
-                      {L"Производитель", 120},
-                      {L"Поставщик", 120},
-                      {L"Цена", 100},
-                      {L"Скидка", 65},
-                      {L"Остаток", 65},
-                      {L"Состояние", 130}});
-    state->info = gui_text(state->window, L"", 20, 566, 500, 20);
-    state->prev = gui_button(state->window, ID_PREV, L"◀ Назад", 520, 560, 110, 30);
-    state->next = gui_button(state->window, ID_NEXT, L"Вперёд ▶", 640, 560, 110, 30);
-    gui_button(state->window, ID_DETAILS, L"Карточка", 760, 560, 120, 30);
-    gui_button(state->window, ID_CLOSE, L"Закрыть", 940, 560, 120, 30);
+    state->cards = card_panel(state->window, ID_LIST, 20, can_filter ? 90 : 114, 1040, can_filter ? 456 : 432,
+                              state.get());
+    state->info = gui_text(state->window, L"", 140, 566, 360, 20);
+    gui_button(state->window, ID_CLOSE, L"◀ Назад", 20, 560, 110, 30);
+    state->prev = gui_button(state->window, ID_PREV, L"◀", 520, 560, 44, 30);
+    state->next = gui_button(state->window, ID_NEXT, L"▶", 572, 560, 44, 30);
+    gui_button(state->window, ID_DETAILS, L"Карточка", 640, 560, 120, 30);
 
     catalog_refresh(*state);
     gui_modal(state->window);
@@ -701,6 +1134,15 @@ void gui_items()
                                            return 0;
                                        }
                                    }
+                                   if (message == WM_NOTIFY)
+                                   {
+                                       NMHDR* header = reinterpret_cast<NMHDR*>(lparam);
+                                       if (header->idFrom == ID_ITEMS_LIST && header->code == NM_DBLCLK)
+                                       {
+                                           SendMessageW(window, WM_COMMAND, MAKEWPARAM(ID_EDIT, 0), 0);
+                                           return 0;
+                                       }
+                                   }
                                    if (message == WM_CLOSE)
                                    {
                                        DestroyWindow(window);
@@ -724,11 +1166,11 @@ void gui_items()
                       {L"Остаток", 80},
                       {L"Ед.", 60}});
     state->info = gui_text(state->window, L"", 20, 512, 460, 20);
-    gui_button(state->window, ID_ADD, L"Добавить", 20, 540, 130, 32);
-    gui_button(state->window, ID_EDIT, L"Изменить", 160, 540, 130, 32);
-    gui_button(state->window, ID_DELETE, L"Удалить", 300, 540, 130, 32);
-    gui_button(state->window, ID_REFRESH, L"Обновить", 440, 540, 130, 32);
-    gui_button(state->window, ID_ITEMS_CLOSE, L"Закрыть", 850, 540, 130, 32);
+    gui_button(state->window, ID_ADD, L"Добавить товар", 20, 540, 160, 32);
+    gui_button(state->window, ID_EDIT, L"Изменить", 190, 540, 130, 32);
+    gui_button(state->window, ID_DELETE, L"Удалить", 330, 540, 130, 32);
+    gui_button(state->window, ID_REFRESH, L"Обновить", 470, 540, 130, 32);
+    gui_button(state->window, ID_ITEMS_CLOSE, L"◀ Назад", 850, 540, 130, 32);
 
     items_refresh(*state);
     gui_modal(state->window);

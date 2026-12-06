@@ -676,7 +676,7 @@ void gui_main_menu()
     }
 
     app().main_window = state->window;
-    gui_text(state->window, L"Пользователь: " + to_wide(app().user.full_name), 20, 16, 480, 20);
+    gui_text(state->window, L"Пользователь: " + to_wide(app().user.full_name), 20, 16, 480, 20, SS_RIGHT);
     gui_text(state->window, L"Роль: " + role_title(app().user.role), 20, 42, 480, 20);
 
     int y = 80;
@@ -712,10 +712,11 @@ int gui_run(HINSTANCE instance)
 {
     INITCOMMONCONTROLSEX controls = {};
     controls.dwSize = sizeof(controls);
-    controls.dwICC = ICC_LISTVIEW_CLASSES | ICC_STANDARD_CLASSES;
+    controls.dwICC = ICC_LISTVIEW_CLASSES | ICC_TREEVIEW_CLASSES | ICC_STANDARD_CLASSES;
     InitCommonControlsEx(&controls);
 
     g_app.instance = instance;
+    child_process_start(GetCurrentProcessId(), "garmoniya.exe");
     if (platform_single_instance())
     {
         MessageBoxW(nullptr, L"Приложение «Гармония» уже запущено. Переключение на работающее окно.", kTitle,

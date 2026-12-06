@@ -526,7 +526,7 @@ void order_window(const Order& source, bool is_new, HWND owner)
     state->qty_button = gui_button(state->window, 5102, L"Изменить кол-во", 180, 485, 140, 32);
     state->delete_button = gui_button(state->window, 5103, L"Удалить позицию", 330, 485, 140, 32);
     state->save_button = gui_button(state->window, 5104, L"Сохранить", 760, 485, 130, 32, true);
-    gui_button(state->window, 5105, L"Закрыть", 900, 485, 130, 32);
+    gui_button(state->window, 5105, L"◀ Назад", 900, 485, 130, 32);
 
     if (!state->can_edit)
     {
@@ -689,7 +689,7 @@ void gui_orders()
         gui_button(state->window, ID_DELETE, L"Удалить", 150, 530, 120, 30);
         gui_button(state->window, ID_REFRESH, L"Обновить", 280, 530, 120, 30);
     }
-    gui_button(state->window, ID_CLOSE, L"Закрыть", 940, 530, 120, 30);
+    gui_button(state->window, ID_CLOSE, L"◀ Назад", 940, 530, 120, 30);
 
     orders_refresh(*state);
     gui_modal(state->window);

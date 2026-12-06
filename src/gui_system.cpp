@@ -2,6 +2,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <map>
 #include <memory>
 
 namespace
@@ -85,6 +86,7 @@ enum
 {
     ID_FILES_MASK = 11001,
     ID_FILES_SHOW,
+    ID_FILES_TREE,
     ID_FILES_LIST,
     ID_FILES_INFO,
     ID_FILES_CLOSE
@@ -94,9 +96,110 @@ struct FilesState
 {
     HWND window = nullptr;
     HWND mask = nullptr;
+    HWND tree = nullptr;
     HWND list = nullptr;
     HWND info = nullptr;
+    std::string current;
+    std::vector<FileEntry> files;
+    std::map<HTREEITEM, std::string> paths;
+    int sort_column = 0;
+    bool sort_asc = true;
 };
+
+int CALLBACK files_compare(LPARAM first, LPARAM second, LPARAM data)
+{
+    FilesState* state = reinterpret_cast<FilesState*>(data);
+    const FileEntry& left = state->files[static_cast<size_t>(first)];
+    const FileEntry& right = state->files[static_cast<size_t>(second)];
+    int result = 0;
+    switch (state->sort_column)
+    {
+    case 1:
+        result = left.size < right.size ? -1 : (left.size > right.size ? 1 : 0);
+        break;
+    case 2:
+        result = left.modified.compare(right.modified);
+        break;
+    case 3:
+        result = left.attributes < right.attributes ? -1 : (left.attributes > right.attributes ? 1 : 0);
+        break;
+    default:
+        result = lower_ascii(left.name).compare(lower_ascii(right.name));
+        break;
+    }
+    if (result == 0)
+    {
+        result = lower_ascii(left.full_path).compare(lower_ascii(right.full_path));
+    }
+    return state->sort_asc ? result : -result;
+}
+
+void files_sort(FilesState& state)
+{
+    ListView_SortItems(state.list, files_compare, reinterpret_cast<LPARAM>(&state));
+}
+
+HTREEITEM files_node(FilesState& state, HTREEITEM parent, const std::string& path, int depth, int& count)
+{
+    std::vector<FileEntry> entries = platform_scan(path);
+    long long total = 0;
+    for (const auto& entry : entries)
+    {
+        if (!entry.is_dir)
+        {
+            total += entry.size;
+        }
+    }
+    std::filesystem::path folder = std::filesystem::u8path(path);
+    std::wstring label = folder.filename().wstring();
+    if (label.empty())
+    {
+        label = folder.wstring();
+    }
+    label += L" (" + to_wide(format_size(total)) + L")";
+    TVINSERTSTRUCTW item = {};
+    item.hParent = parent;
+    item.hInsertAfter = TVI_LAST;
+    item.item.mask = TVIF_TEXT;
+    item.item.pszText = const_cast<wchar_t*>(label.c_str());
+    HTREEITEM node = TreeView_InsertItem(state.tree, &item);
+    state.paths[node] = path;
+    ++count;
+    if (depth < 4 && count < 200)
+    {
+        for (const auto& entry : entries)
+        {
+            if (entry.is_dir && count < 200)
+            {
+                files_node(state, node, entry.full_path, depth + 1, count);
+            }
+        }
+    }
+    return node;
+}
+
+void files_tree(FilesState& state)
+{
+    TreeView_DeleteAllItems(state.tree);
+    state.paths.clear();
+    TVINSERTSTRUCTW item = {};
+    item.hInsertAfter = TVI_LAST;
+    item.item.mask = TVIF_TEXT;
+    item.item.pszText = const_cast<wchar_t*>(L"Рабочие каталоги");
+    HTREEITEM root = TreeView_InsertItem(state.tree, &item);
+    state.paths[root] = std::string();
+    int count = 0;
+    for (const auto& dir_name : working_dirs(app().config))
+    {
+        std::string path = app().config.path(dir_name);
+        if (platform_path_exists(path))
+        {
+            files_node(state, root, path, 0, count);
+        }
+    }
+    TreeView_Expand(state.tree, root, TVE_EXPAND);
+    TreeView_SelectItem(state.tree, root);
+}
 
 void files_refresh(FilesState& state)
 {
@@ -105,17 +208,29 @@ void files_refresh(FilesState& state)
     {
         mask = "*";
     }
+    state.files.clear();
     gui_list_clear(state.list);
+    std::vector<std::string> roots;
+    if (state.current.empty())
+    {
+        for (const auto& dir_name : working_dirs(app().config))
+        {
+            std::string path = app().config.path(dir_name);
+            if (platform_path_exists(path))
+            {
+                roots.push_back(path);
+            }
+        }
+    }
+    else
+    {
+        roots.push_back(state.current);
+    }
+
     long long total_size = 0;
     int total_files = 0;
-    int shown = 0;
-    for (const auto& dir_name : working_dirs(app().config))
+    for (const auto& root : roots)
     {
-        std::string root = app().config.path(dir_name);
-        if (!platform_path_exists(root))
-        {
-            continue;
-        }
         for (const auto& entry : platform_scan(root))
         {
             if (entry.is_dir)
@@ -124,27 +239,26 @@ void files_refresh(FilesState& state)
             }
             total_size += entry.size;
             ++total_files;
-            if (shown >= 500 || !wildcard_match(entry.name, mask))
+            if (state.files.size() < 500 && wildcard_match(entry.name, mask))
             {
-                continue;
+                state.files.push_back(entry);
             }
-            gui_list_add(state.list,
-                         {to_wide(dir_name), to_wide(entry.name), to_wide(format_size(entry.size)),
-                          to_wide(entry.modified), to_wide(attributes_text(entry.attributes))});
-            ++shown;
         }
     }
-    std::wstring info = L"Файлов: " + std::to_wstring(total_files) + L", размер: " +
-                        to_wide(format_size(total_size)) + L", показано: " + std::to_wstring(shown);
-    if (shown >= 500)
+    for (size_t index = 0; index < state.files.size(); ++index)
     {
-        info += L" (первые 500)";
+        const FileEntry& entry = state.files[index];
+        gui_list_add(state.list,
+                     {to_wide(entry.name), to_wide(format_size(entry.size)), to_wide(entry.modified),
+                      to_wide(attributes_text(entry.attributes))},
+                     static_cast<LPARAM>(index));
     }
+    files_sort(state);
+
+    std::wstring place = state.current.empty() ? L"все рабочие каталоги" : to_wide(state.current);
+    std::wstring info = L"Каталог: " + place + L"; файлов: " + std::to_wstring(total_files) + L", размер: " +
+                        to_wide(format_size(total_size)) + L", показано: " + std::to_wstring(state.files.size());
     gui_set_text(state.info, info);
-    if (mask == "*")
-    {
-        journal_add(*app().db, app().user.id, "Просмотр", "Файлы", "рабочие каталоги", "Обход файлов");
-    }
 }
 
 void files_window(HWND owner)
@@ -167,6 +281,34 @@ void files_window(HWND owner)
                                            return 0;
                                        }
                                    }
+                                   if (message == WM_NOTIFY)
+                                   {
+                                       NMHDR* header = reinterpret_cast<NMHDR*>(lparam);
+                                       if (header->idFrom == ID_FILES_TREE && header->code == TVN_SELCHANGEDW)
+                                       {
+                                           NMTREEVIEWW* info = reinterpret_cast<NMTREEVIEWW*>(lparam);
+                                           auto found = state->paths.find(info->itemNew.hItem);
+                                           state->current =
+                                               found == state->paths.end() ? std::string() : found->second;
+                                           files_refresh(*state);
+                                           return 0;
+                                       }
+                                       if (header->idFrom == ID_FILES_LIST && header->code == LVN_COLUMNCLICK)
+                                       {
+                                           NMLISTVIEW* click = reinterpret_cast<NMLISTVIEW*>(lparam);
+                                           if (click->iSubItem == state->sort_column)
+                                           {
+                                               state->sort_asc = !state->sort_asc;
+                                           }
+                                           else
+                                           {
+                                               state->sort_column = click->iSubItem;
+                                               state->sort_asc = true;
+                                           }
+                                           files_sort(*state);
+                                           return 0;
+                                       }
+                                   }
                                    if (message == WM_CLOSE)
                                    {
                                        DestroyWindow(hwnd);
@@ -180,13 +322,20 @@ void files_window(HWND owner)
         return;
     }
     gui_text(state->window, L"Маска имени:", 20, 24, 90, 20);
-    state->mask = gui_edit(state->window, ID_FILES_MASK, L"*", 115, 20, 200, 26);
-    gui_button(state->window, ID_FILES_SHOW, L"Показать", 330, 18, 110, 30);
-    gui_button(state->window, ID_FILES_CLOSE, L"Закрыть", 840, 18, 120, 30);
-    state->info = gui_text(state->window, L"", 20, 60, 700, 20);
-    state->list = gui_list(state->window, ID_FILES_LIST, 20, 90, 940, 500);
-    gui_list_columns(state->list,
-                     {{L"Каталог", 110}, {L"Имя", 420}, {L"Размер", 110}, {L"Изменён", 160}, {L"Атрибуты", 120}});
+    state->mask = gui_edit(state->window, ID_FILES_MASK, L"*", 115, 20, 180, 26);
+    gui_button(state->window, ID_FILES_SHOW, L"Показать", 305, 18, 110, 30);
+    gui_button(state->window, ID_FILES_CLOSE, L"◀ Назад", 840, 18, 120, 30);
+    state->info = gui_text(state->window, L"", 20, 60, 800, 20);
+    state->tree = CreateWindowExW(WS_EX_CLIENTEDGE, WC_TREEVIEWW, L"",
+                                  WS_CHILD | WS_VISIBLE | WS_TABSTOP | TVS_HASLINES | TVS_HASBUTTONS |
+                                      TVS_LINESATROOT,
+                                  20, 90, 300, 490, state->window,
+                                  reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_FILES_TREE)), app().instance,
+                                  nullptr);
+    SendMessageW(state->tree, WM_SETFONT, reinterpret_cast<WPARAM>(gui_font()), TRUE);
+    state->list = gui_list(state->window, ID_FILES_LIST, 330, 90, 630, 490);
+    gui_list_columns(state->list, {{L"Имя", 260}, {L"Размер", 100}, {L"Изменён", 150}, {L"Атрибуты", 110}});
+    files_tree(*state);
     files_refresh(*state);
     gui_modal(state->window);
 }
@@ -457,7 +606,7 @@ void backups_window(HWND owner)
     gui_button(state->window, ID_BACKUP_CREATE, L"Создать копию", 20, 485, 160, 32);
     gui_button(state->window, ID_BACKUP_DELETE, L"Удалить копию", 190, 485, 160, 32);
     gui_button(state->window, ID_BACKUP_REFRESH, L"Обновить", 360, 485, 130, 32);
-    gui_button(state->window, ID_BACKUP_CLOSE, L"Закрыть", 760, 485, 120, 32);
+    gui_button(state->window, ID_BACKUP_CLOSE, L"◀ Назад", 760, 485, 120, 32);
     backups_refresh(*state);
     gui_modal(state->window);
 }
@@ -644,7 +793,7 @@ void print_window(HWND owner)
     gui_text(state->window, L"Номер заказа:", 20, 24, 100, 20);
     state->number = gui_edit(state->window, ID_PRINT_NUMBER, L"", 125, 20, 160, 26);
     gui_button(state->window, ID_PRINT_FIND, L"Найти", 300, 18, 110, 30);
-    gui_button(state->window, ID_PRINT_CLOSE, L"Закрыть", 640, 18, 120, 30);
+    gui_button(state->window, ID_PRINT_CLOSE, L"◀ Назад", 640, 18, 120, 30);
     state->preview = gui_edit(state->window, ID_PRINT_PREVIEW, L"", 20, 60, 740, 340,
                               ES_MULTILINE | ES_READONLY | WS_VSCROLL | ES_AUTOVSCROLL);
     gui_text(state->window, L"Устройство:", 20, 424, 100, 20);
@@ -677,10 +826,10 @@ void processes_refresh(ProcessState& state)
     std::string filter = lower_ascii(trim(to_utf8(gui_text_of(state.filter))));
     if (filter.empty())
     {
-        filter = "garmoniya";
-        gui_set_text(state.filter, L"garmoniya");
+        filter = "*";
+        gui_set_text(state.filter, L"*");
     }
-    std::vector<ProcessEntry> processes = platform_process_list();
+    std::vector<ChildProcessEntry> processes = child_process_list();
     gui_list_clear(state.list);
     int shown = 0;
     for (const auto& process : processes)
@@ -689,18 +838,15 @@ void processes_refresh(ProcessState& state)
         {
             continue;
         }
-        if (shown >= 500)
-        {
-            break;
-        }
         gui_list_add(state.list,
-                     {std::to_wstring(process.pid), to_wide(process.name),
-                      to_wide(format_size(static_cast<long long>(process.memory_bytes))),
+                     {std::to_wstring(process.pid), to_wide(process.name), to_wide(process.started),
+                      to_wide(process.state), to_wide(format_size(static_cast<long long>(process.memory_bytes))),
                       std::to_wstring(process.cpu_ms / 1000) + L" с"},
                      static_cast<LPARAM>(process.pid));
         ++shown;
     }
-    gui_set_text(state.info, L"Показано процессов: " + std::to_wstring(shown));
+    gui_set_text(state.info, L"Процессов, запущенных системой: " + std::to_wstring(shown) + L" из " +
+                                 std::to_wstring(processes.size()));
 }
 
 void processes_window(HWND owner)
@@ -726,6 +872,13 @@ void processes_window(HWND owner)
                                                gui_warn(hwnd, "Выберите процесс.");
                                                return 0;
                                            }
+                                           if (pid == GetCurrentProcessId())
+                                           {
+                                               gui_warn(hwnd,
+                                                        "Это процесс самого приложения. Завершите его через главное "
+                                                        "меню.");
+                                               return 0;
+                                           }
                                            std::string name;
                                            unsigned long long memory = 0;
                                            unsigned long long cpu = 0;
@@ -742,6 +895,7 @@ void processes_window(HWND owner)
                                            }
                                            if (platform_terminate(pid))
                                            {
+                                               child_process_finish(pid, false);
                                                journal_add(*app().db, app().user.id, "Завершение", "Процесс",
                                                            std::to_string(pid), name);
                                                log_write("Завершён процесс " + name + " (PID " +
@@ -774,12 +928,17 @@ void processes_window(HWND owner)
         return;
     }
     gui_text(state->window, L"Фильтр по имени:", 20, 24, 110, 20);
-    state->filter = gui_edit(state->window, ID_PROC_FILTER, L"garmoniya", 135, 20, 200, 26);
+    state->filter = gui_edit(state->window, ID_PROC_FILTER, L"*", 135, 20, 200, 26);
     gui_button(state->window, ID_PROC_REFRESH, L"Обновить", 350, 18, 120, 30);
-    gui_button(state->window, ID_PROC_CLOSE, L"Закрыть", 760, 18, 120, 30);
+    gui_button(state->window, ID_PROC_CLOSE, L"◀ Назад", 760, 18, 120, 30);
     state->info = gui_text(state->window, L"", 20, 58, 600, 20);
     state->list = gui_list(state->window, ID_PROC_LIST, 20, 85, 860, 440);
-    gui_list_columns(state->list, {{L"PID", 100}, {L"Имя", 400}, {L"Память", 180}, {L"Процессор", 150}});
+    gui_list_columns(state->list, {{L"PID", 80},
+                                   {L"Имя", 190},
+                                   {L"Запуск", 170},
+                                   {L"Состояние", 140},
+                                   {L"Память", 130},
+                                   {L"ЦП", 120}});
     gui_button(state->window, ID_PROC_KILL, L"Завершить процесс", 20, 540, 180, 32);
     processes_refresh(*state);
     gui_modal(state->window);
@@ -907,7 +1066,7 @@ void sound_window(HWND owner)
                                    reinterpret_cast<HMENU>(static_cast<INT_PTR>(ID_SOUND_LABEL)), app().instance,
                                    nullptr);
     SendMessageW(state->label, WM_SETFONT, reinterpret_cast<WPARAM>(gui_font()), TRUE);
-    gui_button(window, ID_SOUND_CLOSE, L"Закрыть", 400, 300, 130, 32);
+    gui_button(window, ID_SOUND_CLOSE, L"◀ Назад", 400, 300, 130, 32);
     gui_modal(window);
 }
 }
@@ -982,6 +1141,6 @@ void gui_system()
     gui_button(window, ID_SYS_PRINT, L"Печать талона получения", 20, 218, 480, 34);
     gui_button(window, ID_SYS_PROCESSES, L"Процессы", 20, 260, 480, 34);
     gui_button(window, ID_SYS_SOUND, L"Звуковые сигналы", 20, 302, 480, 34);
-    gui_button(window, ID_SYS_CLOSE, L"Закрыть", 20, 360, 480, 34);
+    gui_button(window, ID_SYS_CLOSE, L"◀ Назад", 20, 360, 480, 34);
     gui_modal(window);
 }

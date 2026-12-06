@@ -182,6 +182,20 @@ struct ProcessEntry
     unsigned long long cpu_ms = 0;
 };
 
+struct ChildProcessEntry
+{
+    unsigned long pid = 0;
+    std::string name;
+    std::string started;
+    std::string state;
+    unsigned long long memory_bytes = 0;
+    unsigned long long cpu_ms = 0;
+};
+
+void child_process_start(unsigned long pid, const std::string& name);
+void child_process_finish(unsigned long pid, bool unexpected);
+std::vector<ChildProcessEntry> child_process_list();
+
 SysInfo platform_system_info();
 std::vector<DiskInfo> platform_disks();
 std::vector<PrinterEntry> platform_printers();

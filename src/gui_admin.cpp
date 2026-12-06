@@ -6,7 +6,9 @@
 
 namespace
 {
-const char* kActions[] = {"Вход", "Неудачный вход", "Добавление", "Редактирование", "Удаление", "Отмена", "Повтор"};
+const char* kActions[] = {"Вход",       "Неудачный вход", "Выход",        "Добавление", "Редактирование",
+                          "Удаление",   "Отмена",         "Повтор",       "Импорт",     "Уведомление",
+                          "Изменение громкости",           "Завершение",   "Сбой"};
 const int kActionCount = static_cast<int>(sizeof(kActions) / sizeof(kActions[0]));
 
 enum
@@ -607,6 +609,7 @@ void import_run(ImportState& state)
 
     state.running = true;
     state.cancel_requested = false;
+    child_process_start(process.dwProcessId, "garmoniya_import.exe");
     EnableWindow(state.start, FALSE);
     EnableWindow(state.close, FALSE);
     EnableWindow(state.cancel, TRUE);
@@ -659,6 +662,8 @@ void import_run(ImportState& state)
 
     DWORD exit_code = 1;
     GetExitCodeProcess(process.hProcess, &exit_code);
+    bool unexpected = !cancelled && !timed_out && exit_code != 0 && exit_code != 2;
+    child_process_finish(process.dwProcessId, unexpected);
     CloseHandle(process.hThread);
     CloseHandle(process.hProcess);
 
@@ -709,6 +714,13 @@ void import_run(ImportState& state)
     journal_add(*app().db, app().user.id, "Импорт", "Данные", type_name,
                 file + " — код " + std::to_string(exit_code));
     log_write("Импорт " + type_name + " из " + file + ": код " + std::to_string(exit_code));
+    if (unexpected)
+    {
+        journal_add(*app().db, app().user.id, "Сбой", "Процесс", "garmoniya_import.exe",
+                    "неожиданное завершение, код " + std::to_string(exit_code));
+        log_write("Неожиданное завершение дочернего процесса garmoniya_import.exe, код " +
+                  std::to_string(exit_code));
+    }
 
     std::wstring text = to_wide(result) + L"\r\nОтчёт: " + to_wide(report) + L"\r\n";
     if (exit_code == 2)
@@ -814,7 +826,7 @@ void gui_journal()
                                 ES_MULTILINE | ES_READONLY | WS_VSCROLL | ES_AUTOVSCROLL);
     gui_button(state->window, ID_UNDO, L"Отменить последнюю", 20, 340, 360, 32);
     gui_button(state->window, ID_REDO, L"Повторить", 20, 380, 360, 32);
-    gui_button(state->window, ID_JOURNAL_CLOSE, L"Закрыть", 20, 580, 360, 32);
+    gui_button(state->window, ID_JOURNAL_CLOSE, L"◀ Назад", 20, 580, 360, 32);
 
     gui_text(state->window, L"Пользователь:", 410, 24, 90, 20);
     state->users = gui_combo(state->window, ID_USERS, 500, 20, 170, 300);
@@ -899,7 +911,7 @@ void gui_reports()
     gui_button(state->window, ID_REPORT_ORDERS, L"Заказы за период", 220, 20, 190, 32);
     gui_button(state->window, ID_REPORT_USERS, L"Пользователи", 420, 20, 170, 32);
     gui_button(state->window, ID_REPORT_PICKUP, L"Пункты выдачи", 600, 20, 170, 32);
-    gui_button(state->window, ID_REPORT_CLOSE, L"Закрыть", 870, 20, 110, 32);
+    gui_button(state->window, ID_REPORT_CLOSE, L"◀ Назад", 870, 20, 110, 32);
 
     gui_text(state->window, L"С даты:", 20, 68, 55, 20);
     state->date_from = gui_edit(state->window, 7101, L"", 80, 64, 110, 26);
@@ -958,7 +970,7 @@ void gui_duplicates()
                      {{L"Группа", 90}, {L"Записей", 70}, {L"Клиенты", 500}, {L"Причины", 300}});
     gui_button(state->window, ID_DUP_FIND, L"Найти дубли", 20, 565, 150, 32);
     gui_button(state->window, ID_DUP_MERGE, L"Объединить", 190, 565, 150, 32);
-    gui_button(state->window, ID_DUP_CLOSE, L"Закрыть", 850, 565, 130, 32);
+    gui_button(state->window, ID_DUP_CLOSE, L"◀ Назад", 850, 565, 130, 32);
 
     duplicates_refresh(*state, false);
     gui_modal(state->window);
@@ -1052,7 +1064,7 @@ void gui_import()
                                ES_MULTILINE | ES_READONLY | WS_VSCROLL | ES_AUTOVSCROLL);
     state->start = gui_button(state->window, ID_IMPORT_START, L"Загрузить", 110, 270, 140, 32, true);
     state->cancel = gui_button(state->window, ID_IMPORT_CANCEL, L"Отменить", 260, 270, 120, 32);
-    state->close = gui_button(state->window, ID_IMPORT_CLOSE, L"Закрыть", 600, 270, 120, 32);
+    state->close = gui_button(state->window, ID_IMPORT_CLOSE, L"◀ Назад", 600, 270, 120, 32);
     EnableWindow(state->cancel, FALSE);
 
     import_refresh_files(*state);

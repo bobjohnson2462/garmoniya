@@ -18,7 +18,7 @@ echo Сборка MSVC...
 rc /nologo /fo build\app.res src_sys\app.rc
 if errorlevel 1 goto fail
 cl /nologo /std:c++17 /EHsc /utf-8 /W4 /O2 /MT /DUNICODE /D_UNICODE /DNOMINMAX /Isrc /Isrc_sys ^
-   /Fobuild\ /Febuild\garmoniya.exe src\*.cpp src_sys\*.c build\app.res ^
+   /Fobuild\ /Febuild\garmoniya.exe src\*.cpp src_sys\*.cpp build\app.res ^
    /link /SUBSYSTEM:WINDOWS user32.lib comctl32.lib comdlg32.lib odbc32.lib bcrypt.lib gdi32.lib winspool.lib winmm.lib psapi.lib advapi32.lib shell32.lib gdiplus.lib ole32.lib
 if errorlevel 1 goto fail
 echo.
@@ -30,15 +30,6 @@ set "GPP="
 where g++ >nul 2>nul && set "GPP=g++"
 if not defined GPP if exist "C:\msys64\mingw64\bin\g++.exe" set "GPP=C:\msys64\mingw64\bin\g++.exe"
 if not defined GPP goto nocompiler
-
-set "GCC="
-where gcc >nul 2>nul && set "GCC=gcc"
-if not defined GCC if exist "C:\msys64\mingw64\bin\gcc.exe" set "GCC=C:\msys64\mingw64\bin\gcc.exe"
-if not defined GCC goto nocompiler
-
-echo Сборка системного модуля (C)...
-"%GCC%" -c -O2 -Wall -Wextra -DUNICODE -D_UNICODE -DNOMINMAX src_sys\sys.c -o build\sys.o
-if errorlevel 1 goto fail
 
 set "WINDRES="
 where windres >nul 2>nul && set "WINDRES=windres"
@@ -52,7 +43,7 @@ if defined WINDRES (
 echo Сборка MinGW g++ (статическая, без DLL)...
 "%GPP%" -std=c++17 -O2 -Wall -Wextra -DUNICODE -D_UNICODE -DNOMINMAX ^
     -mwindows -static -static-libgcc -static-libstdc++ -Isrc -Isrc_sys ^
-    src\*.cpp build\sys.o build\app_res.o -o build\garmoniya.exe ^
+    src\*.cpp src_sys\*.cpp build\app_res.o -o build\garmoniya.exe ^
     -luser32 -lcomctl32 -lcomdlg32 -lodbc32 -lbcrypt -lgdi32 -lwinspool -lwinmm -lpsapi -ladvapi32 -lshell32 -lgdiplus -lole32
 if errorlevel 1 goto fail
 echo.

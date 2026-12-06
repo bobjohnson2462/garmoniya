@@ -162,24 +162,6 @@ bool item_load(Db& db, int item_id, Item& item, std::string& error)
     return true;
 }
 
-bool item_load_by_article(Db& db, const std::string& article, Item& item, std::string& error)
-{
-    Params params;
-    params.push_back(article);
-    Rows rows;
-    if (!db.query_params(std::string(kSelect) + " WHERE i.article = ?", params, rows, error))
-    {
-        return false;
-    }
-    if (rows.empty())
-    {
-        error = "Позиция с артикулом " + article + " не найдена.";
-        return false;
-    }
-    item = item_from_row(rows[0]);
-    return true;
-}
-
 bool load_refs(Db& db, const std::string& sql, std::vector<RefItem>& items, std::string& error)
 {
     Rows rows;

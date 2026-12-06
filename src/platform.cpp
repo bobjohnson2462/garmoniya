@@ -49,11 +49,6 @@ void log_write(const std::string& message)
     file << now_text() << "  " << message << "\n";
 }
 
-std::string log_file_path()
-{
-    return g_log_path;
-}
-
 namespace
 {
 struct ScanContext
@@ -375,20 +370,6 @@ std::vector<std::string> working_dirs(const Config& config)
 {
     return {config.image_dir, config.import_dir, config.export_dir,
             config.backup_dir, config.log_dir, config.temp_dir};
-}
-
-std::string relative_to_base(const std::string& base, const std::string& full)
-{
-    if (full.size() > base.size() && iequals(full.substr(0, base.size()), base))
-    {
-        std::string rest = full.substr(base.size());
-        while (!rest.empty() && (rest[0] == '\\' || rest[0] == '/'))
-        {
-            rest.erase(0, 1);
-        }
-        return rest;
-    }
-    return full;
 }
 
 namespace

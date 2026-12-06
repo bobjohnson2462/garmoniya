@@ -121,11 +121,6 @@ void Db::disconnect()
     }
 }
 
-bool Db::is_connected() const
-{
-    return dbc_ != nullptr;
-}
-
 bool Db::exec(const std::string& sql, std::string& error)
 {
     return run(sql, nullptr, nullptr, error);
@@ -144,11 +139,6 @@ bool Db::exec_params(const std::string& sql, const Params& params, std::string& 
 bool Db::query_params(const std::string& sql, const Params& params, Rows& rows, std::string& error)
 {
     return run(sql, &params, &rows, error);
-}
-
-long long Db::affected_rows() const
-{
-    return affected_;
 }
 
 bool Db::run(const std::string& sql, const Params* params, Rows* rows, std::string& error)

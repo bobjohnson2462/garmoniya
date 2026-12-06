@@ -51,11 +51,6 @@ struct User
     std::string login;
     std::string role;
     std::string full_name;
-
-    bool is_guest() const
-    {
-        return role == "guest";
-    }
 };
 
 struct RefItem
@@ -232,14 +227,12 @@ public:
 
     bool connect(const std::string& connection_string, std::string& error);
     void disconnect();
-    bool is_connected() const;
 
     bool exec(const std::string& sql, std::string& error);
     bool query(const std::string& sql, Rows& rows, std::string& error);
     bool exec_params(const std::string& sql, const Params& params, std::string& error);
     bool query_params(const std::string& sql, const Params& params, Rows& rows, std::string& error);
 
-    long long affected_rows() const;
     bool begin(std::string& error);
     bool commit(std::string& error);
     bool rollback(std::string& error);
@@ -281,8 +274,6 @@ public:
     explicit History(int max_depth = 6);
 
     void remember(const DbCommand& command);
-    bool can_undo() const;
-    bool can_redo() const;
     std::vector<std::string> undo_titles() const;
     std::vector<std::string> redo_titles() const;
     bool undo(Db& db, int user_id, std::string& info);
@@ -298,13 +289,11 @@ private:
 
 void log_init(const Config& config);
 void log_write(const std::string& message);
-std::string log_file_path();
 
 std::string format_size(long long bytes);
 std::string attributes_text(unsigned long attributes);
 bool wildcard_match(const std::string& text, const std::string& mask);
 std::vector<std::string> working_dirs(const Config& config);
-std::string relative_to_base(const std::string& base, const std::string& full);
 
 bool image_extension_ok(const std::string& path);
 
@@ -342,7 +331,6 @@ struct CatalogFilter
 bool load_items(Db& db, const CatalogFilter& filter, std::vector<Item>& items, int& total, std::string& error);
 Item item_from_row(const std::vector<std::string>& row);
 bool item_load(Db& db, int item_id, Item& item, std::string& error);
-bool item_load_by_article(Db& db, const std::string& article, Item& item, std::string& error);
 
 bool validate_item(const Item& item, std::string& error);
 bool item_article_exists(Db& db, const std::string& article, int exclude_id, bool& exists, std::string& error);

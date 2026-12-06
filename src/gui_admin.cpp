@@ -374,7 +374,7 @@ void duplicates_merge(DuplicatesState& state)
         bool accepted = false;
     };
     auto merge = std::make_shared<MergeState>();
-    merge->window = gui_window(L"Объединение дублей", 560, 230,
+    merge->window = gui_window(gui_screen_title(L"Объединение дублей"), 560, 230,
                                [merge](HWND window, UINT message, WPARAM wparam, LPARAM lparam) -> LRESULT
                                {
                                    if (message == WM_COMMAND)
@@ -738,7 +738,7 @@ void gui_journal()
         return;
     }
 
-    state->window = gui_window(L"Журнал и отмена операций", 1120, 660,
+    state->window = gui_window(gui_screen_title(L"Журнал и отмена операций"), 1120, 660,
                                [state](HWND window, UINT message, WPARAM wparam, LPARAM lparam) -> LRESULT
                                {
                                    if (message == WM_COMMAND)
@@ -851,7 +851,7 @@ void gui_journal()
 void gui_reports()
 {
     auto state = std::make_shared<ReportsState>();
-    state->window = gui_window(L"Отчёты и выгрузки", 1000, 620,
+    state->window = gui_window(gui_screen_title(L"Отчёты и выгрузки"), 1000, 620,
                                [state](HWND window, UINT message, WPARAM wparam, LPARAM lparam) -> LRESULT
                                {
                                    if (message == WM_COMMAND)
@@ -918,7 +918,7 @@ void gui_reports()
 void gui_duplicates()
 {
     auto state = std::make_shared<DuplicatesState>();
-    state->window = gui_window(L"Дубли клиентов", 1000, 640,
+    state->window = gui_window(gui_screen_title(L"Дубли клиентов"), 1000, 640,
                                [state](HWND window, UINT message, WPARAM wparam, LPARAM lparam) -> LRESULT
                                {
                                    if (message == WM_COMMAND)
@@ -967,7 +967,7 @@ void gui_duplicates()
 void gui_import()
 {
     auto state = std::make_shared<ImportState>();
-    state->window = gui_window(L"Импорт данных", 760, 360,
+    state->window = gui_window(gui_screen_title(L"Импорт данных"), 760, 360,
                                [state](HWND window, UINT message, WPARAM wparam, LPARAM lparam) -> LRESULT
                                {
                                    if (message == WM_COMMAND)

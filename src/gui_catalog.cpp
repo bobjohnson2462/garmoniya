@@ -494,7 +494,7 @@ void gui_catalog()
         return;
     }
 
-    state->window = gui_window(L"Каталог", 1080, 640,
+    state->window = gui_window(gui_screen_title(L"Каталог"), 1080, 640,
                                [state](HWND window, UINT message, WPARAM wparam, LPARAM lparam) -> LRESULT
                                {
                                    if (message == WM_COMMAND)
@@ -626,7 +626,7 @@ void gui_catalog()
 void gui_items()
 {
     auto state = std::make_shared<ItemsState>();
-    state->window = gui_window(L"Позиции каталога", 1000, 600,
+    state->window = gui_window(gui_screen_title(L"Позиции каталога"), 1000, 600,
                                [state](HWND window, UINT message, WPARAM wparam, LPARAM lparam) -> LRESULT
                                {
                                    if (message == WM_COMMAND)

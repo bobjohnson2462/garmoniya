@@ -56,7 +56,7 @@ void system_info_window(HWND owner)
 
     journal_add(*app().db, app().user.id, "Просмотр", "Система", status.info.computer, "Сведения о компьютере");
 
-    auto window = gui_window(L"Сведения о компьютере", 760, 520,
+    auto window = gui_window(gui_screen_title(L"Сведения о компьютере"), 760, 520,
                              [](HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam) -> LRESULT
                              {
                                  if (message == WM_COMMAND && LOWORD(wparam) == IDCANCEL)
@@ -150,7 +150,7 @@ void files_refresh(FilesState& state)
 void files_window(HWND owner)
 {
     auto state = std::make_shared<FilesState>();
-    state->window = gui_window(L"Файлы рабочих каталогов", 980, 620,
+    state->window = gui_window(gui_screen_title(L"Файлы рабочих каталогов"), 980, 620,
                                [state](HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam) -> LRESULT
                                {
                                    if (message == WM_COMMAND)
@@ -364,7 +364,7 @@ void backups_refresh(BackupsState& state)
 void backups_window(HWND owner)
 {
     auto state = std::make_shared<BackupsState>();
-    state->window = gui_window(L"Резервные копии", 900, 540,
+    state->window = gui_window(gui_screen_title(L"Резервные копии"), 900, 540,
                                [state](HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam) -> LRESULT
                                {
                                    if (message == WM_COMMAND)
@@ -607,7 +607,7 @@ void print_run(PrintState& state)
 void print_window(HWND owner)
 {
     auto state = std::make_shared<PrintState>();
-    state->window = gui_window(L"Печать талона получения", 780, 600,
+    state->window = gui_window(gui_screen_title(L"Печать талона получения"), 780, 600,
                                [state](HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam) -> LRESULT
                                {
                                    if (message == WM_COMMAND)
@@ -706,7 +706,7 @@ void processes_refresh(ProcessState& state)
 void processes_window(HWND owner)
 {
     auto state = std::make_shared<ProcessState>();
-    state->window = gui_window(L"Процессы", 900, 600,
+    state->window = gui_window(gui_screen_title(L"Процессы"), 900, 600,
                                [state](HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam) -> LRESULT
                                {
                                    if (message == WM_COMMAND)
@@ -842,7 +842,7 @@ void sound_save(SoundState& state)
 void sound_window(HWND owner)
 {
     auto state = std::make_shared<SoundState>();
-    state->window = gui_window(L"Аудиоустройство вывода", 560, 380,
+    state->window = gui_window(gui_screen_title(L"Аудиоустройство вывода"), 560, 380,
                                [state](HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam) -> LRESULT
                                {
                                    if (message == WM_COMMAND)
@@ -915,7 +915,7 @@ void sound_window(HWND owner)
 void gui_system()
 {
     auto state = std::make_shared<HWND>(nullptr);
-    *state = gui_window(L"Система", 540, 440,
+    *state = gui_window(gui_screen_title(L"Система"), 540, 440,
                         [state](HWND hwnd, UINT message, WPARAM wparam, LPARAM lparam) -> LRESULT
                         {
                             if (message == WM_COMMAND)

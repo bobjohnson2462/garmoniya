@@ -148,7 +148,7 @@ void order_add_line(OrderForm& state)
     };
     auto line = std::make_shared<LineState>();
 
-    line->window = gui_window(L"Добавление позиции", 620, 190,
+    line->window = gui_window(gui_screen_title(L"Добавление позиции"), 620, 190,
                               [line](HWND window, UINT message, WPARAM wparam, LPARAM lparam) -> LRESULT
                               {
                                   if (message == WM_COMMAND)
@@ -552,7 +552,7 @@ void gui_orders()
     auto state = std::make_shared<OrdersState>();
     state->admin = app().user.role == "admin";
 
-    state->window = gui_window(L"Заказы", 1080, 600,
+    state->window = gui_window(gui_screen_title(L"Заказы"), 1080, 600,
                                [state](HWND window, UINT message, WPARAM wparam, LPARAM lparam) -> LRESULT
                                {
                                    if (message == WM_COMMAND)

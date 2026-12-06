@@ -32,6 +32,7 @@ void gui_modal(HWND window);
 void gui_focus(HWND control);
 
 HFONT gui_font();
+std::wstring gui_screen_title(const wchar_t* screen);
 
 HWND gui_text(HWND parent, const std::wstring& text, int x, int y, int width, int height, DWORD style = SS_LEFT);
 HWND gui_edit(HWND parent, int id, const std::wstring& text, int x, int y, int width, int height,

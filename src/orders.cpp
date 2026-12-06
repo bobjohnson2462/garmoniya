@@ -514,16 +514,6 @@ void History::remember(const DbCommand& command)
     redo_stack_.clear();
 }
 
-bool History::can_undo() const
-{
-    return !undo_stack_.empty();
-}
-
-bool History::can_redo() const
-{
-    return !redo_stack_.empty();
-}
-
 std::vector<std::string> History::undo_titles() const
 {
     std::vector<std::string> titles;

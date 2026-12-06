@@ -115,10 +115,15 @@ GuiApp& app()
 
 HFONT gui_font()
 {
-    static HFONT font = CreateFontW(-13, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
+    static HFONT font = CreateFontW(-16, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
                                     OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY,
-                                    DEFAULT_PITCH | FF_DONTCARE, L"Segoe UI");
+                                    DEFAULT_PITCH | FF_DONTCARE, L"Calibri");
     return font;
+}
+
+std::wstring gui_screen_title(const wchar_t* screen)
+{
+    return std::wstring(L"Магазин музыкальных инструментов — ") + screen;
 }
 
 HWND gui_window(const std::wstring& title, int width, int height, GuiProc proc, HWND owner)
@@ -399,22 +404,22 @@ void gui_combo_select(HWND combo, LPARAM data)
 
 void gui_info(HWND owner, const std::string& text)
 {
-    MessageBoxW(owner, to_wide(text).c_str(), kTitle, MB_OK | MB_ICONINFORMATION);
+    MessageBoxW(owner, to_wide(text).c_str(), L"Информация", MB_OK | MB_ICONINFORMATION);
 }
 
 void gui_warn(HWND owner, const std::string& text)
 {
-    MessageBoxW(owner, to_wide(text).c_str(), kTitle, MB_OK | MB_ICONWARNING);
+    MessageBoxW(owner, to_wide(text).c_str(), L"Предупреждение", MB_OK | MB_ICONWARNING);
 }
 
 void gui_error(HWND owner, const std::string& text)
 {
-    MessageBoxW(owner, to_wide(text).c_str(), kTitle, MB_OK | MB_ICONERROR);
+    MessageBoxW(owner, to_wide(text).c_str(), L"Ошибка", MB_OK | MB_ICONERROR);
 }
 
 bool gui_confirm(HWND owner, const std::string& text)
 {
-    return MessageBoxW(owner, to_wide(text).c_str(), kTitle, MB_YESNO | MB_ICONQUESTION) == IDYES;
+    return MessageBoxW(owner, to_wide(text).c_str(), L"Подтверждение", MB_YESNO | MB_ICONQUESTION) == IDYES;
 }
 
 bool gui_open_file(HWND owner, std::string& path, const wchar_t* filter)
@@ -540,7 +545,7 @@ void gui_login()
         SetFocus(state->password);
     };
 
-    state->window = gui_window(kTitle, 440, 300,
+    state->window = gui_window(gui_screen_title(L"Вход"), 440, 300,
                                [state, try_login](HWND window, UINT message, WPARAM wparam, LPARAM lparam) -> LRESULT
                                {
                                    if (message == WM_COMMAND)
@@ -607,7 +612,7 @@ void gui_main_menu()
     int count = 1 + (admin ? 7 : (manager ? 2 : 0)) + 2;
     int height = 110 + count * 44;
 
-    state->window = gui_window(kTitle, 520, height,
+    state->window = gui_window(gui_screen_title(L"Главное меню"), 520, height,
                                [state](HWND window, UINT message, WPARAM wparam, LPARAM lparam) -> LRESULT
                                {
                                    if (message == WM_COMMAND)
@@ -715,7 +720,7 @@ int gui_run(HINSTANCE instance)
     {
         MessageBoxW(nullptr, L"Приложение «Гармония» уже запущено. Переключение на работающее окно.", kTitle,
                     MB_OK | MB_ICONWARNING);
-        platform_bring_to_front(to_utf8(kTitle));
+        platform_bring_to_front(to_utf8(gui_screen_title(L"Главное меню")));
         return 1;
     }
 

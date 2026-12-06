@@ -7,12 +7,6 @@
 #include <algorithm>
 #include <map>
 
-
-
-
-#include <algorithm>
-#include <map>
-
 namespace
 {
 int find_root(std::vector<int>& parent, int index)

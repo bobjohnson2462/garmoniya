@@ -17,9 +17,6 @@
 
 #define _CRT_SECURE_NO_WARNINGS
 
-
-
-
 void sys_copy_wide(wchar_t* dst, int cap, const wchar_t* src)
 {
     if (dst == NULL || cap <= 0)

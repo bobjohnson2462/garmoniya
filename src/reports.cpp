@@ -12,11 +12,6 @@
 #include <vector>
 
 
-
-
-#include <filesystem>
-#include <fstream>
-
 namespace
 {
 const unsigned long long kMinFreeBytes = 5ULL * 1024 * 1024 * 1024;
@@ -214,14 +209,6 @@ bool export_report(const Config& config, const ReportData& report, const std::st
     return true;
 }
 
-
-
-
-#include <windows.h>
-
-#include <algorithm>
-#include <mutex>
-#include <vector>
 
 namespace
 {
@@ -432,10 +419,6 @@ bool cleanup_backups(const Config& config, int keep, std::string& error)
     return true;
 }
 
-
-
-
-#include <chrono>
 
 BackupScheduler::BackupScheduler(const Config& config)
     : config_(config), stop_requested_(false), running_(false)

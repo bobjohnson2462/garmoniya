@@ -12,11 +12,6 @@
 #include <vector>
 
 
-
-#include <windows.h>
-
-#include <cctype>
-
 std::wstring to_wide(const std::string& utf8)
 {
     if (utf8.empty())
@@ -131,12 +126,6 @@ std::string normalize_email(const std::string& text)
     return lower_ascii(trim(text));
 }
 
-
-
-
-#include <cstdio>
-#include <ctime>
-#include <vector>
 
 namespace
 {
@@ -277,9 +266,6 @@ std::string timestamp_for_file()
     return buffer;
 }
 
-
-
-#include <string>
 
 namespace
 {
@@ -497,10 +483,6 @@ int percent_from_sql(const std::string& text)
     return static_cast<int>(value);
 }
 
-
-
-#include <windows.h>
-#include <bcrypt.h>
 
 namespace
 {

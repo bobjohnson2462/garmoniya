@@ -8,11 +8,6 @@
 #include <vector>
 
 
-
-
-#include <iostream>
-#include <vector>
-
 void orders_screen(Db& db, const User& user, History& history)
 {
     const int kPageSize = 10;
@@ -106,10 +101,6 @@ void orders_screen(Db& db, const User& user, History& history)
 }
 
 
-
-
-#include <iostream>
-
 std::string ref_name(const std::vector<RefItem>& items, int id)
 {
     for (const auto& item : items)
@@ -160,11 +151,6 @@ void print_order(const Order& order)
     std::cout << "  ИТОГО: " << format_money(order_total(order.lines)) << "\n";
 }
 
-
-
-
-#include <iostream>
-#include <vector>
 
 bool add_line(Db& db, Order& draft)
 {
@@ -418,10 +404,6 @@ void delete_order_flow(Db& db, const User& user, History& history)
     pause_screen();
 }
 
-
-
-
-#include <vector>
 
 bool choose_status(Db& db, Order& order)
 {

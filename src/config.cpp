@@ -9,13 +9,6 @@
 #include <fstream>
 
 
-
-
-#include <windows.h>
-
-#include <cstdlib>
-#include <fstream>
-
 namespace
 {
 std::string exe_directory()
@@ -242,7 +235,5 @@ std::string Config::path(const std::string& relative) const
     }
     return base_dir + "\\" + relative;
 }
-
-
 
 

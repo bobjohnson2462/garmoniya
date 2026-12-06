@@ -7,9 +7,6 @@
 #include <string>
 
 
-
-#include <string>
-
 void journal_add(Db& db, int user_id, const std::string& action, const std::string& entity,
                  const std::string& entity_id, const std::string& details)
 {

@@ -11,11 +11,6 @@
 #include <iostream>
 
 
-
-
-
-
-
 namespace
 {
 HANDLE output_handle()

@@ -10,12 +10,6 @@
 #include <vector>
 
 
-
-
-#include <iostream>
-#include <string>
-#include <vector>
-
 namespace
 {
 void system_info_screen(Db& db, const User& user, const Config& config)
@@ -223,13 +217,6 @@ void system_screen(Db& db, const User& user, Config& config, BackupScheduler* sc
     }
 }
 
-
-
-
-#include <filesystem>
-#include <iostream>
-#include <string>
-#include <vector>
 
 namespace fs = std::filesystem;
 
@@ -443,12 +430,6 @@ void orphan_images_screen(Db& db, const User& user, const Config& config)
     pause_screen();
 }
 
-
-
-
-#include <iostream>
-#include <string>
-#include <vector>
 
 namespace
 {

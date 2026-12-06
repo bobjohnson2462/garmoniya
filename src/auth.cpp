@@ -6,8 +6,6 @@
 #include <windows.h>
 
 
-
-
 namespace
 {
 const int kMaxAttempts = 3;

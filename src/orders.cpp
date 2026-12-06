@@ -11,10 +11,6 @@
 #include <vector>
 
 
-
-
-#include <set>
-
 const char* kHeaderSelect =
     "SELECT o.id_order, o.order_number, o.id_order_status, s.name, o.id_pickup_point, p.address, o.id_customer, "
     "       cu.full_name, CONVERT(NVARCHAR(10), o.order_date, 23), "
@@ -330,12 +326,6 @@ std::string order_suggest_number(Db& db)
 }
 
 
-
-
-
-#include <string>
-#include <vector>
-
 bool order_create(Db& db, Order& order, int user_id, History& history, std::string& error)
 {
     if (!validate_order(order, error))
@@ -486,11 +476,6 @@ bool order_delete(Db& db, int order_id, int user_id, History& history, std::stri
     return true;
 }
 
-
-
-
-#include <cstdio>
-#include <fstream>
 
 bool run_statements(Db& db, const std::vector<DbStatement>& statements, std::string& error)
 {

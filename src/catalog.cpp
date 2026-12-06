@@ -7,8 +7,6 @@
 #include <iostream>
 
 
-
-
 namespace
 {
 const char* kSelect =
@@ -187,10 +185,6 @@ bool item_load_by_article(Db& db, const std::string& article, Item& item, std::s
     return true;
 }
 
-
-
-
-#include <iostream>
 
 bool load_refs(Db& db, const std::string& sql, std::vector<RefItem>& items, std::string& error)
 {

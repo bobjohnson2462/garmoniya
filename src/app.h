@@ -17,9 +17,6 @@
 // Автор: студент, 30.11.2026.
 
 
-#include <string>
-#include <vector>
-
 std::wstring to_wide(const std::string& utf8);
 std::string to_utf8(const std::wstring& wide);
 std::string trim(const std::string& text);
@@ -33,8 +30,6 @@ std::string normalize_email(const std::string& text);
 // Автор: студент, 30.11.2026.
 
 
-#include <string>
-
 bool parse_date_ddmmyyyy(const std::string& text, std::string& iso_date);
 std::string iso_to_display(const std::string& iso_date);
 std::string today_iso();
@@ -43,8 +38,6 @@ std::string timestamp_for_file();
 // Назначение: денежные расчёты (копейки) и проценты скидки.
 // Автор: студент, 30.11.2026.
 
-
-#include <string>
 
 long long parse_money(const std::string& text, bool& ok);
 int parse_percent(const std::string& text, bool& ok);
@@ -60,8 +53,6 @@ int percent_from_sql(const std::string& text);
 // Автор: студент, 30.11.2026.
 
 
-#include <string>
-
 struct PasswordHash
 {
     std::string salt_hex;
@@ -76,9 +67,6 @@ std::string hex_encode(const unsigned char* data, size_t length);
 // Назначение: структуры предметной области.
 // Автор: студент, 30.11.2026.
 
-
-#include <string>
-#include <vector>
 
 struct User
 {
@@ -151,8 +139,6 @@ struct Order
 // Автор: студент, 30.11.2026.
 
 
-#include <string>
-
 struct Config
 {
     std::string driver = "ODBC Driver 17 for SQL Server";
@@ -191,9 +177,6 @@ struct Config
 // Назначение: удобная обёртка над системным модулем C для основного приложения.
 // Автор: студент, 30.11.2026.
 
-
-#include <string>
-#include <vector>
 
 struct SysInfo
 {
@@ -269,10 +252,6 @@ bool platform_terminate(unsigned long pid);
 // Автор: студент, 30.11.2026.
 
 
-#include <optional>
-#include <string>
-#include <vector>
-
 using Param = std::optional<std::string>;
 using Params = std::vector<Param>;
 using Rows = std::vector<std::vector<std::string>>;
@@ -312,11 +291,6 @@ private:
 // Назначение: стек отмены и повтора операций администратора.
 // Автор: студент, 30.11.2026.
 
-
-
-#include <deque>
-#include <string>
-#include <vector>
 
 struct DbStatement
 {
@@ -367,9 +341,6 @@ private:
 // Автор: студент, 30.11.2026.
 
 
-
-#include <string>
-
 void log_init(const Config& config);
 void log_write(const std::string& message);
 std::string log_file_path();
@@ -377,10 +348,6 @@ std::string log_file_path();
 // Назначение: вспомогательные функции экранов файлов и копий (размеры, маски, пути).
 // Автор: студент, 30.11.2026.
 
-
-
-#include <string>
-#include <vector>
 
 std::string format_size(long long bytes);
 std::string attributes_text(unsigned long attributes);
@@ -391,9 +358,6 @@ std::string relative_to_base(const std::string& base, const std::string& full);
 // Назначение: загрузка изображений позиций: проверка размера, приведение к 300×200 (ФТ-17).
 // Автор: студент, 30.11.2026.
 
-
-
-#include <string>
 
 // Проверяет расширение файла.
 bool image_extension_ok(const std::string& path);
@@ -412,9 +376,6 @@ void image_remove(const Config& config, const std::string& stored_name);
 // Автор: студент, 30.11.2026.
 
 
-
-#include <string>
-
 bool schema_present(Db& db);
 bool init_database(const Config& config, std::string& message);
 
@@ -422,19 +383,12 @@ bool init_database(const Config& config, std::string& message);
 // Автор: студент, 30.11.2026.
 
 
-
-#include <string>
-
 bool seed_demo_users(Db& db, std::string& error);
 bool seed_demo_orders(Db& db, std::string& error);
 
 // Назначение: загрузка справочников и выбор значения в консоли.
 // Автор: студент, 30.11.2026.
 
-
-
-#include <string>
-#include <vector>
 
 bool load_refs(Db& db, const std::string& sql, std::vector<RefItem>& items, std::string& error);
 bool load_categories(Db& db, std::vector<RefItem>& items, std::string& error);
@@ -452,10 +406,6 @@ int choose_ref(const std::vector<RefItem>& items, const std::string& title, bool
 // Назначение: выборка каталога с поиском, фильтрами и сортировкой.
 // Автор: студент, 30.11.2026.
 
-
-
-#include <string>
-#include <vector>
 
 struct CatalogFilter
 {
@@ -476,10 +426,6 @@ bool item_load_by_article(Db& db, const std::string& article, Item& item, std::s
 // Автор: студент, 30.11.2026.
 
 
-
-#include <string>
-#include <vector>
-
 bool validate_item(const Item& item, std::string& error);
 bool item_article_exists(Db& db, const std::string& article, int exclude_id, bool& exists, std::string& error);
 bool item_create(Db& db, Item& item, int user_id, History& history, std::string& error);
@@ -491,10 +437,6 @@ bool item_delete(Db& db, int item_id, int user_id, History& history, std::string
 // Автор: студент, 30.11.2026.
 
 
-
-#include <string>
-#include <vector>
-
 bool exec_statement(Db& db, const DbStatement& statement, std::string& error);
 DbStatement line_insert_statement(int order_id, const OrderLine& line);
 void append_stock(std::vector<DbStatement>& statements, const std::vector<OrderLine>& lines, int sign);
@@ -505,10 +447,6 @@ bool validate_order(Order& order, std::string& error);
 // Назначение: заказы, состав заказов и согласованное изменение остатков.
 // Автор: студент, 30.11.2026.
 
-
-
-#include <string>
-#include <vector>
 
 bool order_load(Db& db, int order_id, Order& order, std::string& error);
 bool order_load_by_number(Db& db, const std::string& number, Order& order, std::string& error);
@@ -525,10 +463,6 @@ bool order_status_is_final(const Order& order);
 // Назначение: журнал действий пользователей.
 // Автор: студент, 30.11.2026.
 
-
-
-#include <string>
-#include <vector>
 
 struct JournalEntry
 {
@@ -558,10 +492,6 @@ bool journal_users(Db& db, std::vector<RefItem>& users, std::string& error);
 // Автор: студент, 30.11.2026.
 
 
-
-#include <string>
-#include <vector>
-
 struct ReportData
 {
     std::string name;
@@ -582,10 +512,6 @@ bool export_report(const Config& config, const ReportData& report, const std::st
 // Автор: студент, 30.11.2026.
 
 
-
-#include <string>
-#include <vector>
-
 struct BackupInfo
 {
     std::string name;
@@ -602,12 +528,6 @@ bool cleanup_backups(const Config& config, int keep, std::string& error);
 // Назначение: резервное копирование по расписанию в фоне (СМ-21).
 // Автор: студент, 30.11.2026.
 
-
-
-#include <atomic>
-#include <mutex>
-#include <string>
-#include <thread>
 
 class BackupScheduler
 {
@@ -639,10 +559,6 @@ private:
 // Автор: студент, 30.11.2026.
 
 
-
-#include <string>
-#include <vector>
-
 struct SystemStatus
 {
     SysInfo info;
@@ -660,9 +576,6 @@ std::string format_gb(long long bytes);
 // Назначение: звуковые и визуальные уведомления, журнал событий устройства (СМ-06..СМ-09).
 // Автор: студент, 30.11.2026.
 
-
-
-#include <string>
 
 enum class Signal
 {
@@ -686,18 +599,11 @@ void notify_volume_change(Db& db, const Config& config, int user_id, int old_vol
 // Автор: студент, 30.11.2026.
 
 
-
-#include <string>
-
 bool auth_login(Db& db, const std::string& login, const std::string& password, User& user, std::string& error);
 
 // Назначение: правила очистки данных заказчика (ДН-04). Чистые функции без БД.
 // Автор: студент, 30.11.2026.
 
-
-#include <string>
-#include <utility>
-#include <vector>
 
 std::string collapse_spaces(const std::string& text);
 std::string utf8_lower(const std::string& text);
@@ -727,9 +633,6 @@ int extract_duration_ms(const std::string& comment);
 // Автор: студент, 30.11.2026.
 
 
-#include <string>
-#include <vector>
-
 struct ClientRecord
 {
     int id = 0;
@@ -751,8 +654,6 @@ std::vector<DuplicateGroup> find_duplicates(const std::vector<ClientRecord>& cli
 // Назначение: консольный интерфейс: цвета, заголовки, ввод и сообщения.
 // Автор: студент, 30.11.2026.
 
-
-#include <string>
 
 namespace ui
 {
@@ -789,9 +690,6 @@ bool ask_yes_no(const std::string& question);
 // Автор: студент, 30.11.2026.
 
 
-
-#include <optional>
-
 class BackupScheduler;
 
 std::optional<User> login_screen(Db& db);
@@ -811,10 +709,6 @@ void system_screen(Db& db, const User& user, Config& config, BackupScheduler* sc
 // Назначение: внутренние помощники экранов заказов (просмотр, ввод полей, формы).
 // Автор: студент, 30.11.2026.
 
-
-
-#include <string>
-#include <vector>
 
 std::string ref_name(const std::vector<RefItem>& items, int id);
 void print_lines(const Order& order);

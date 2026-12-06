@@ -8,7 +8,6 @@
 // Автор: студент, 30.11.2026.
 
 
-
 #include <functional>
 #include <string>
 #include <vector>
@@ -67,9 +66,6 @@ bool ensure_lookup_id(Db& db, const std::string& table, const std::string& id_co
 // Автор: студент, 30.11.2026.
 
 
-#include <string>
-#include <vector>
-
 struct XlsxSheet
 {
     std::vector<std::vector<std::string>> rows;
@@ -78,7 +74,6 @@ struct XlsxSheet
 bool read_xlsx(const std::string& path, XlsxSheet& sheet, std::string& error);
 // Назначение: загрузчики данных заказчика по видам файлов (ДН-04, ДН-05).
 // Автор: студент, 30.11.2026.
-
 
 
 bool import_items(ImportContext& context, const XlsxSheet& sheet, std::string& error);

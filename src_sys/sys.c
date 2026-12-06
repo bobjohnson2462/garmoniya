@@ -171,9 +171,7 @@ int sys_enum_printers(SysPrinter* printers, int max_count)
 }
 
 
-
 #define _CRT_SECURE_NO_WARNINGS
-
 
 
 #ifndef M_PI
@@ -363,9 +361,7 @@ int sys_play_tone(int frequency_hz, int duration_ms, int volume_percent)
 }
 
 
-
 #define _CRT_SECURE_NO_WARNINGS
-
 
 
 static void format_file_time(const FILETIME* file_time, wchar_t* buffer, int cap)
@@ -591,7 +587,6 @@ int sys_rotate_log(const wchar_t* path, long long max_bytes, int keep)
 
 
 #define _CRT_SECURE_NO_WARNINGS
-
 
 
 static HANDLE g_instance_mutex = NULL;

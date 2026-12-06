@@ -7,10 +7,6 @@
 #include <iostream>
 
 
-
-
-#include <iostream>
-
 std::optional<User> login_screen(Db& db)
 {
     for (;;)

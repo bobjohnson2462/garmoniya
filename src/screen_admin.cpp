@@ -10,11 +10,6 @@
 #include <vector>
 
 
-
-
-#include <iostream>
-#include <vector>
-
 namespace
 {
 const char* kActions[] = {"Вход", "Неудачный вход", "Добавление", "Редактирование", "Удаление", "Отмена", "Повтор"};
@@ -152,10 +147,6 @@ void journal_screen(Db& db, const User& user, History& history)
     }
 }
 
-
-
-
-#include <iostream>
 
 namespace
 {
@@ -330,12 +321,6 @@ void reports_screen(Db& db, const User& user, const Config& config)
 }
 
 
-
-
-#include <iostream>
-#include <string>
-#include <vector>
-
 void backups_screen(Db& db, const User& user, const Config& config, BackupScheduler* scheduler)
 {
     for (;;)
@@ -430,13 +415,6 @@ void backups_screen(Db& db, const User& user, const Config& config, BackupSchedu
     }
 }
 
-
-
-
-#include <algorithm>
-#include <iostream>
-#include <string>
-#include <vector>
 
 namespace
 {

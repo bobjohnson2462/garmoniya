@@ -58,10 +58,6 @@ std::string log_file_path()
 }
 
 
-
-
-#include <algorithm>
-
 namespace
 {
 struct ScanContext
@@ -314,10 +310,6 @@ bool platform_terminate(unsigned long pid)
 }
 
 
-
-
-#include <windows.h>
-
 std::string format_size(long long bytes)
 {
     if (bytes >= 1024LL * 1024 * 1024)
@@ -404,10 +396,6 @@ std::string relative_to_base(const std::string& base, const std::string& full)
     return full;
 }
 
-
-
-
-#include <cstdio>
 
 namespace
 {
@@ -527,8 +515,6 @@ bool space_allows(const Config& config, std::string& reason)
     }
     return true;
 }
-
-
 
 
 namespace

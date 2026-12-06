@@ -9,8 +9,6 @@
 #include <vector>
 
 
-
-
 namespace
 {
 Params item_values(const Item& item)
@@ -244,14 +242,6 @@ bool item_delete(Db& db, int item_id, int user_id, History& history, std::string
     return true;
 }
 
-
-
-
-#include <windows.h>
-#include <gdiplus.h>
-
-#include <string>
-#include <vector>
 
 namespace
 {

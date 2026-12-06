@@ -11,12 +11,6 @@
 #include <vector>
 
 
-
-
-#include <iostream>
-#include <string>
-#include <vector>
-
 namespace
 {
 int card_background(const Item& item)
@@ -248,14 +242,6 @@ void catalog_screen(Db& db, const User& user)
     }
 }
 
-
-
-
-#include <cstdlib>
-#include <fstream>
-#include <iostream>
-#include <string>
-#include <vector>
 
 namespace
 {

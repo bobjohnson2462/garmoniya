@@ -9,11 +9,6 @@
 #include <cstdlib>
 
 
-
-
-#include <cctype>
-#include <cstdlib>
-
 namespace
 {
 bool all_digits(const std::string& text)
@@ -333,13 +328,6 @@ bool parse_percent_any(const std::string& text, int& hundredths, bool& clamped)
     return true;
 }
 
-
-
-
-
-#include <cctype>
-#include <cmath>
-#include <cstdlib>
 
 namespace
 {
@@ -686,11 +674,6 @@ bool parse_datetime_any(const std::string& text, std::string& iso_datetime)
 }
 
 
-
-
-
-#include <cstdlib>
-
 std::string clean_order_number(const std::string& text)
 {
     std::string result;
@@ -813,11 +796,6 @@ bool parse_composition(const std::string& text, std::vector<std::pair<std::strin
     return ok && !lines.empty();
 }
 
-
-
-
-
-#include <cstdlib>
 
 std::string clean_device(const std::string& text)
 {

@@ -13,14 +13,6 @@
 #include <vector>
 
 
-
-
-#include <windows.h>
-#include <sql.h>
-#include <sqlext.h>
-
-#include <cwchar>
-
 namespace
 {
 std::string diag_message(SQLSMALLINT handle_type, SQLHANDLE handle)
@@ -335,12 +327,6 @@ bool Db::set_autocommit(bool enabled, std::string& error)
 }
 
 
-
-
-#include <fstream>
-#include <sstream>
-#include <vector>
-
 namespace
 {
 bool read_file(const std::string& path, std::string& content)
@@ -574,11 +560,6 @@ bool init_database(const Config& config, std::string& message)
     return true;
 }
 
-
-
-
-#include <string>
-#include <vector>
 
 namespace
 {

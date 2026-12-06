@@ -4,8 +4,6 @@
 #include "import.h"
 
 
-
-
 #include <filesystem>
 #include <map>
 
@@ -338,10 +336,6 @@ bool import_items(ImportContext& context, const XlsxSheet& sheet, std::string& e
 }
 
 
-
-
-#include <map>
-
 namespace
 {
 const char* kDefaultPassword = "client123";
@@ -561,9 +555,6 @@ bool import_users(ImportContext& context, const XlsxSheet& sheet, std::string& e
 }
 
 
-
-
-#include <map>
 #include <set>
 
 namespace
@@ -738,11 +729,6 @@ bool import_pickup_points(ImportContext& context, const XlsxSheet& sheet, std::s
     return db.commit(error);
 }
 
-
-
-
-#include <map>
-#include <set>
 
 namespace
 {
@@ -1066,10 +1052,6 @@ bool import_orders(ImportContext& context, const XlsxSheet& sheet, std::string& 
     return db.commit(error);
 }
 
-
-
-
-#include <set>
 
 bool import_devices(ImportContext& context, const XlsxSheet& sheet, std::string& error)
 {

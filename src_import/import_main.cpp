@@ -4,7 +4,6 @@
 #include "import.h"
 
 
-
 #include <windows.h>
 #include <shellapi.h>
 
@@ -278,10 +277,6 @@ int main()
     return context.stats.rejected > 0 ? 2 : 0;
 }
 
-
-
-
-#include <fstream>
 
 namespace
 {

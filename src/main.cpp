@@ -8,12 +8,6 @@
 #include <optional>
 
 
-
-#include <windows.h>
-
-#include <iostream>
-#include <optional>
-
 namespace
 {
 std::string role_title(const std::string& role)

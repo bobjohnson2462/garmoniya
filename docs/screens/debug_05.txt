@@ -1,0 +1,19 @@
+Ситуация 5. Граничный случай: короткая дата
+Отладчик: GDB 15.2 (MinGW-w64), build\tests.exe (-O0 -g)
+
+(gdb) break iso_to_display
+Breakpoint 1 at 0x4018f4: file src\dates.cpp, line 115.
+(gdb) ignore 1 1
+Will ignore next 1 crossings of breakpoint 1.
+(gdb) run
+Thread 1 hit Breakpoint 1, iso_to_display (iso_date="плохо")
+    at src\dates.cpp:115
+(gdb) print iso_date
+$1 = "плохо"
+(gdb) print iso_date.size()
+$2 = 5
+(gdb) finish
+Value returned is $3 = "—"
+
+Результат: проверка size() != 10 отсекает строку до обращения к
+iso_date[4] и iso_date[7]; чтения за границей нет.

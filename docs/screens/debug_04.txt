@@ -1,0 +1,22 @@
+Ситуация 4. Обработка исключения: проверка отсутствия throw
+Отладчик: GDB 15.2 (MinGW-w64), build\tests.exe (-O0 -g)
+
+(gdb) catch throw
+Catchpoint 1 (throw)
+(gdb) break clean_email
+Breakpoint 2 at 0x402c48: file src\import_rules_people.cpp, line 279.
+(gdb) ignore 2 1
+Will ignore next 1 crossings of breakpoint 2.
+(gdb) run
+Thread 1 hit Breakpoint 2, clean_email (text="bad@")
+    at src\import_rules_people.cpp:279
+(gdb) print text
+$1 = "bad@"
+(gdb) finish
+Value returned is $2 = ""
+(gdb) bt 4
+#0  run_import_rules_tests (...) at tests/tests.cpp:36
+#1  main () at tests/tests.cpp:26
+
+Результат: catchpoint не сработал ни разу за прогон 89 проверок;
+неверный email обрабатывается возвратом пустой строки.

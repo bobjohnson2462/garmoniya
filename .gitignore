@@ -22,6 +22,9 @@ images/*.jpg
 images/*.jpeg
 !images/.gitkeep
 
+# Документация остаётся локально
+docs/
+
 # Прочее
 *.log
 *.tmp
